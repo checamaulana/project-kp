@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { FileInput, FileOutput, BarChart3 } from 'lucide-react';
+import { FileInput, FileOutput, Inbox } from 'lucide-react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { suratMasuk, suratKeluar } from '@/routes/rekap';
+import { disposisi, suratMasuk, suratKeluar } from '@/routes/rekap';
 
 export default function RekapIndex() {
     return (
@@ -28,13 +28,15 @@ export default function RekapIndex() {
                         <CardContent className="text-sm text-muted-foreground">Lihat & export data surat keluar</CardContent>
                     </Card>
                 </Link>
-                <Card>
-                    <CardHeader className="flex flex-row items-center gap-2">
-                        <BarChart3 className="h-5 w-5 text-purple-600" />
-                        <CardTitle>Rekap Disposisi</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">Segera hadir</CardContent>
-                </Card>
+                <Link href={disposisi.url()}>
+                    <Card className="cursor-pointer transition-colors hover:bg-muted/50">
+                        <CardHeader className="flex flex-row items-center gap-2">
+                            <Inbox className="h-5 w-5 text-purple-600" />
+                            <CardTitle>Rekap Disposisi</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-sm text-muted-foreground">Lihat & export data disposisi</CardContent>
+                    </Card>
+                </Link>
             </div>
         </AppLayout>
     );

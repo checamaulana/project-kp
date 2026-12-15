@@ -68,8 +68,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
     Route::get('/rekap/surat-masuk', [RekapController::class, 'suratMasuk'])->name('rekap.surat-masuk');
     Route::get('/rekap/surat-keluar', [RekapController::class, 'suratKeluar'])->name('rekap.surat-keluar');
+    Route::get('/rekap/disposisi', [RekapController::class, 'disposisi'])->name('rekap.disposisi');
     Route::get('/rekap/surat-masuk/export', [RekapController::class, 'exportSuratMasuk'])->name('rekap.surat-masuk.export');
     Route::get('/rekap/surat-keluar/export', [RekapController::class, 'exportSuratKeluar'])->name('rekap.surat-keluar.export');
+    Route::get('/rekap/disposisi/export', [RekapController::class, 'exportDisposisi'])->name('rekap.disposisi.export');
 
     // IT Helpdesk
     Route::resource('helpdesk', HelpdeskController::class)->except(['edit', 'update', 'destroy']);
