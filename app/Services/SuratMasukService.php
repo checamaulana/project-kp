@@ -20,7 +20,7 @@ class SuratMasukService
         do {
             try {
                 return DB::transaction(function () use ($data, $file, $userId) {
-                    $tahun = now()->year;
+                    $tahun = (int) (session('active_year') ?? now()->year);
 
                     $lastNo = SuratMasuk::withTrashed()->where('tahun', $tahun)->lockForUpdate()->max('no_urut');
                     $noUrut = ($lastNo ?? 0) + 1;

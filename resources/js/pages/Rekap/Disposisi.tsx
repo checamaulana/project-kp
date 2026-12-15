@@ -20,6 +20,7 @@ interface DisposisiRow {
     status: DisposisiStatus;
     created_at: string;
     selesai_at: string | null;
+    isi: string;
     surat_masuk: { nomor_surat: string; perihal: string } | null;
     dari_user: { name: string } | null;
     kepada_user: { name: string } | null;
@@ -126,6 +127,7 @@ export default function RekapDisposisi({ data, filters }: Props) {
                                 <th className="p-3 text-left">Surat</th>
                                 <th className="p-3 text-left">Dari</th>
                                 <th className="p-3 text-left">Kepada</th>
+                                <th className="p-3 text-left">Isi</th>
                                 <th className="p-3 text-left">Aksi</th>
                                 <th className="p-3 text-left">Status</th>
                                 <th className="p-3 text-left">Selesai</th>
@@ -134,7 +136,7 @@ export default function RekapDisposisi({ data, filters }: Props) {
                         <tbody>
                             {data.data.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                                    <td colSpan={9} className="p-8 text-center text-muted-foreground">
                                         Tidak ada data.
                                     </td>
                                 </tr>
@@ -149,6 +151,7 @@ export default function RekapDisposisi({ data, filters }: Props) {
                                         </td>
                                         <td className="p-3">{d.dari_user?.name ?? '-'}</td>
                                         <td className="p-3">{d.kepada_user?.name ?? d.kepada_unit?.nama ?? '-'}</td>
+                                        <td className="p-3">{d.isi}</td>
                                         <td className="p-3">{aksiLabel[d.aksi] ?? d.aksi}</td>
                                         <td className="p-3">
                                             <span className={`rounded px-2 py-1 text-xs ${statusBadge[d.status] ?? 'bg-muted'}`}>

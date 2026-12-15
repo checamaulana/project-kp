@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Check, Edit, Printer, Send, X } from 'lucide-react';
+import { Check, Download, Edit, Printer, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -7,7 +7,7 @@ import { Button, ButtonAnchor, ButtonLink } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { formatTanggal } from '@/lib/format';
-import { approve, cetak, edit, index, reject, submit } from '@/routes/surat-keluar';
+import { approve, cetak, download as downloadSuratKeluar, edit, index, reject, submit } from '@/routes/surat-keluar';
 
 interface Props {
     surat: {
@@ -21,6 +21,7 @@ interface Props {
         penanda_tangan: string;
         tembusan: string | null;
         keterangan: string | null;
+        file_name: string | null;
         status: 'draft' | 'menunggu_acc' | 'disetujui' | 'ditolak';
         rejection_reason: string | null;
         approved_at: string | null;
@@ -59,12 +60,20 @@ export default function SuratKeluarShow({ surat, canApprove, canUpdate }: Props)
                 description={surat.nomor_surat}
                 breadcrumb={[{ label: 'Surat Keluar', href: index.url() }, { label: `#${surat.no_urut}/${surat.tahun}` }]}
                 actions={
-                    surat.status === 'disetujui' && (
-                        <ButtonAnchor href={cetak({ suratKeluar: surat.id }).url} target="_blank">
-                            <Printer className="icon-nav" />
-                            Cetak PDF
-                        </ButtonAnchor>
-                    )
+                    <>
+                        {surat.file_name && (
+                            <ButtonAnchor href={downloadSuratKeluar({ suratKeluar: surat.id }).url} variant="outline">
+                                <Download className="icon-nav" />
+                                Download
+                            </ButtonAnchor>
+                        )}
+                        {surat.status === 'disetujui' && (
+                            <ButtonAnchor href={cetak({ suratKeluar: surat.id }).url} target="_blank">
+                                <Printer className="icon-nav" />
+                                Cetak PDF
+                            </ButtonAnchor>
+                        )}
+                    </>
                 }
             />
 

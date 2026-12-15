@@ -62,16 +62,21 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('surat-keluar/{suratKeluar}/approve', [SuratKeluarController::class, 'approve'])->name('surat-keluar.approve');
     Route::post('surat-keluar/{suratKeluar}/reject', [SuratKeluarController::class, 'reject'])->name('surat-keluar.reject');
     Route::get('surat-keluar/{suratKeluar}/cetak', [SuratKeluarController::class, 'cetak'])->name('surat-keluar.cetak');
+    Route::get('surat-keluar/{suratKeluar}/download', [SuratKeluarController::class, 'download'])->name('surat-keluar.download');
     Route::post('surat-keluar/preview-nomor', [SuratKeluarController::class, 'previewNomor'])->name('surat-keluar.preview-nomor');
 
-    // Rekap
-    Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
-    Route::get('/rekap/surat-masuk', [RekapController::class, 'suratMasuk'])->name('rekap.surat-masuk');
-    Route::get('/rekap/surat-keluar', [RekapController::class, 'suratKeluar'])->name('rekap.surat-keluar');
-    Route::get('/rekap/disposisi', [RekapController::class, 'disposisi'])->name('rekap.disposisi');
-    Route::get('/rekap/surat-masuk/export', [RekapController::class, 'exportSuratMasuk'])->name('rekap.surat-masuk.export');
-    Route::get('/rekap/surat-keluar/export', [RekapController::class, 'exportSuratKeluar'])->name('rekap.surat-keluar.export');
-    Route::get('/rekap/disposisi/export', [RekapController::class, 'exportDisposisi'])->name('rekap.disposisi.export');
+    // Rekap (admin_tu, kepala_unit, superadmin)
+    Route::middleware('role:superadmin,admin_tu,kepala_unit')->group(function (): void {
+        Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
+        Route::get('/rekap/surat-masuk', [RekapController::class, 'suratMasuk'])->name('rekap.surat-masuk');
+        Route::get('/rekap/surat-keluar', [RekapController::class, 'suratKeluar'])->name('rekap.surat-keluar');
+        Route::get('/rekap/disposisi', [RekapController::class, 'disposisi'])->name('rekap.disposisi');
+        Route::get('/rekap/surat-masuk/export', [RekapController::class, 'exportSuratMasuk'])->name('rekap.surat-masuk.export');
+        Route::get('/rekap/surat-keluar/export', [RekapController::class, 'exportSuratKeluar'])->name('rekap.surat-keluar.export');
+        Route::get('/rekap/disposisi/export', [RekapController::class, 'exportDisposisi'])->name('rekap.disposisi.export');
+        Route::get('/rekap/surat-masuk/pdf', [RekapController::class, 'exportSuratMasukPdf'])->name('rekap.surat-masuk.pdf');
+        Route::get('/rekap/surat-keluar/pdf', [RekapController::class, 'exportSuratKeluarPdf'])->name('rekap.surat-keluar.pdf');
+    });
 
     // IT Helpdesk
     Route::resource('helpdesk', HelpdeskController::class)->except(['edit', 'update', 'destroy']);

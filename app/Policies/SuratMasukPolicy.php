@@ -19,7 +19,23 @@ class SuratMasukPolicy
             return true;
         }
 
-        return $surat->unit_penerima_id === $user->unit_id;
+        if ($surat->created_by === $user->id) {
+            return true;
+        }
+
+        if ($user->unit_id !== null && $surat->unit_penerima_id === $user->unit_id) {
+            return true;
+        }
+
+        return $surat->disposisis()
+            ->where(function ($query) use ($user): void {
+                $query->where('kepada_user_id', $user->id);
+
+                if ($user->unit_id !== null) {
+                    $query->orWhere('kepada_unit_id', $user->unit_id);
+                }
+            })
+            ->exists();
     }
 
     public function create(User $user): bool

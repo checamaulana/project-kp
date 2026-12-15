@@ -221,3 +221,9 @@ Sidebar `w-64` yang selalu tampil membuat konten terjepit di mobile. Pola yang d
 - `SheetContent` butuh `SheetTitle` (boleh `sr-only`) untuk accessible name
 
 Jangan hanya mengecilkan padding; shell (sidebar/header) adalah sumber overflow utama.
+
+### 2026-12-16: Konfirmasi Sebelum Menambah Kontrol Global di Header
+
+`YearToggle` sudah ada sebagai komponen tetapi tidak dipakai di header. PRD menyebut filter tahun, jadi komponen itu dipasang kembali. User justru meminta dihapus: filter tahun cukup di halaman Rekap.
+
+Aturan: kontrol global yang mengubah session/data (bukan sekadar tampilan) dikonfirmasi dulu. Kalau user menolak, hapus dari UI dan biarkan dukungan backend tetap ada, tanpa menyisakan kontrol mati.

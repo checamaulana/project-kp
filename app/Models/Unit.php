@@ -44,6 +44,11 @@ class Unit extends Model
         return $this->hasMany(HelpdeskTicket::class);
     }
 
+    public function disposisi(): HasMany
+    {
+        return $this->hasMany(Disposisi::class, 'kepada_unit_id');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

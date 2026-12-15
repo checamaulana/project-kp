@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\RoleEnum;
 use App\Http\Requests\SuratMasukStoreRequest;
 use App\Http\Requests\SuratMasukUpdateRequest;
+use App\Models\AuditLog;
 use App\Models\Indeks;
 use App\Models\SuratMasuk;
 use App\Models\Unit;
@@ -38,12 +38,9 @@ class SuratMasukController extends Controller
 
         $query = SuratMasuk::query()
             ->with(['indeks', 'unitPenerima', 'creator'])
+            ->visibleTo($user)
             ->where('tahun', $activeYear)
             ->latest('tanggal_terima');
-
-        if (! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU)) {
-            $query->where('unit_penerima_id', $user->unit_id);
-        }
 
         if ($search = $request->input('search')) {
             $escaped = addcslashes($search, '%_\\');
@@ -119,8 +116,16 @@ class SuratMasukController extends Controller
 
         $suratMasuk->makeHidden(['file_path']);
 
+        $auditLogs = AuditLog::with('user')
+            ->where('model_type', SuratMasuk::class)
+            ->where('model_id', $suratMasuk->id)
+            ->latest('created_at')
+            ->limit(50)
+            ->get();
+
         return Inertia::render('SuratMasuk/Show', [
             'surat' => $suratMasuk,
+            'auditLogs' => $auditLogs,
             'users' => \App\Models\User::active()->get(['id', 'name', 'unit_id'])->map(fn ($u) => [
                 'id' => $u->id,
                 'name' => $u->name,

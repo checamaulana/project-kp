@@ -32,6 +32,14 @@ interface DisposisiItem {
     kepada_unit: { id: number; nama: string } | null;
 }
 
+interface AuditLogItem {
+    id: number;
+    action: string;
+    created_at: string;
+    user: { name: string } | null;
+    after: Record<string, unknown> | null;
+}
+
 interface Props {
     surat: {
         id: number;
@@ -51,11 +59,18 @@ interface Props {
         creator: { id: number; name: string } | null;
         disposisis: DisposisiItem[];
     };
+    auditLogs: AuditLogItem[];
     users: UserOption[];
     units: Array<{ id: number; nama: string; kode: string }>;
 }
 
-export default function SuratMasukShow({ surat, users, units }: Props) {
+const auditActionLabel: Record<string, string> = {
+    created: 'Dibuat',
+    updated: 'Diperbarui',
+    deleted: 'Dihapus',
+};
+
+export default function SuratMasukShow({ surat, auditLogs, users, units }: Props) {
     const [showForm, setShowForm] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         aksi: 'di_disposisi' as 'di_disposisi' | 'di_arsipkan',
@@ -141,9 +156,11 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Timeline Disposisi</CardTitle>
-                            <Button size="sm" onClick={() => setShowForm(!showForm)}>
-                                {showForm ? 'Tutup' : '+ Buat Disposisi'}
-                            </Button>
+                            {surat.status !== 'selesai' && (
+                                <Button size="sm" onClick={() => setShowForm(!showForm)}>
+                                    {showForm ? 'Tutup' : '+ Buat Disposisi'}
+                                </Button>
+                            )}
                         </CardHeader>
                         <CardContent>
                             {showForm && (
@@ -164,7 +181,10 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             <div className="space-y-2">
                                                 <Label>Kepada User</Label>
-                                                <Select value={data.kepada_user_id} onValueChange={(v) => setData('kepada_user_id', v)}>
+                                                <Select
+                                                    value={data.kepada_user_id}
+                                                    onValueChange={(v) => setData({ ...data, kepada_user_id: v ?? '', kepada_unit_id: '' })}
+                                                >
                                                     <SelectTrigger>
                                                         <SelectValue placeholder="Pilih user" />
                                                     </SelectTrigger>
@@ -179,7 +199,10 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                                             </div>
                                             <div className="space-y-2">
                                                 <Label>Atau kepada Unit</Label>
-                                                <Select value={data.kepada_unit_id} onValueChange={(v) => setData('kepada_unit_id', v)}>
+                                                <Select
+                                                    value={data.kepada_unit_id}
+                                                    onValueChange={(v) => setData({ ...data, kepada_unit_id: v ?? '', kepada_user_id: '' })}
+                                                >
                                                     <SelectTrigger>
                                                         <SelectValue placeholder="Pilih unit" />
                                                     </SelectTrigger>
@@ -245,7 +268,7 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                     </Card>
                 </div>
 
-                <div>
+                <div className="space-y-4">
                     <Card>
                         <CardHeader>
                             <CardTitle>Status</CardTitle>
@@ -265,6 +288,42 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                                     {surat.status === 'selesai' ? 'Selesai' : surat.status === 'on_route' ? 'Dalam Disposisi' : 'Aktif'}
                                 </span>
                             </p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Riwayat Perubahan</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {auditLogs.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">Belum ada riwayat.</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {auditLogs.map((log) => {
+                                        const changedFields = log.after
+                                            ? Object.keys(log.after).filter((key) => key !== 'updated_at')
+                                            : [];
+
+                                        return (
+                                            <div key={log.id} className="border-l-2 border-border pl-3 text-sm">
+                                                <div className="font-medium">
+                                                    {auditActionLabel[log.action] ?? log.action} oleh {log.user?.name ?? 'Sistem'}
+                                                </div>
+                                                {changedFields.length > 0 && (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        Field: {changedFields.slice(0, 6).join(', ')}
+                                                        {changedFields.length > 6 ? ', ...' : ''}
+                                                    </div>
+                                                )}
+                                                <div className="text-xs text-muted-foreground">
+                                                    {new Date(log.created_at).toLocaleString('id-ID')}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

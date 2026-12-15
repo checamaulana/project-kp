@@ -34,4 +34,23 @@ class PdfGeneratorService
 
         return $pdf;
     }
+
+    /**
+     * @param  array<int, string>  $headings
+     * @param  array<int, array<int, string|int|null>>  $rows
+     */
+    public function generateRekap(string $title, array $headings, array $rows, int $tahun): \Barryvdh\DomPDF\PDF
+    {
+        $pdf = Pdf::loadView('pdf.rekap', [
+            'title' => $title,
+            'headings' => $headings,
+            'rows' => $rows,
+            'tahun' => $tahun,
+            'tanggalCetak' => now()->format('d F Y'),
+        ]);
+
+        $pdf->setPaper('a4', 'landscape');
+
+        return $pdf;
+    }
 }

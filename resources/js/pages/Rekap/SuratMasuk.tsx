@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { FileSpreadsheet } from 'lucide-react';
+import { FileSpreadsheet, FileText } from 'lucide-react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Pagination, type PaginationLink } from '@/components/common/Pagination';
@@ -7,7 +7,7 @@ import { Button, ButtonAnchor } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatTanggal } from '@/lib/format';
 import { suratMasuk } from '@/routes/rekap';
-import { exportMethod as exportSuratMasuk } from '@/routes/rekap/surat-masuk';
+import { exportMethod as exportSuratMasuk, pdf as exportSuratMasukPdf } from '@/routes/rekap/surat-masuk';
 import type { AuthCan } from '@/types';
 
 interface SuratMasukRow {
@@ -55,10 +55,16 @@ export default function RekapSuratMasuk({ data, filters }: Props) {
                 description={`Total: ${data.total} surat`}
                 actions={
                     auth.can.export_rekap ? (
-                        <ButtonAnchor href={`${exportSuratMasuk.url()}?tahun=${filters.tahun ?? ''}`}>
-                            <FileSpreadsheet className="icon-nav" />
-                            Export Excel
-                        </ButtonAnchor>
+                        <>
+                            <ButtonAnchor href={`${exportSuratMasuk.url()}?tahun=${filters.tahun ?? ''}`}>
+                                <FileSpreadsheet className="icon-nav" />
+                                Export Excel
+                            </ButtonAnchor>
+                            <ButtonAnchor href={`${exportSuratMasukPdf.url()}?tahun=${filters.tahun ?? ''}`} variant="outline">
+                                <FileText className="icon-nav" />
+                                Export PDF
+                            </ButtonAnchor>
+                        </>
                     ) : undefined
                 }
             />

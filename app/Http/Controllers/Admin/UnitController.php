@@ -64,8 +64,14 @@ class UnitController extends Controller
 
     public function destroy(Unit $unit): RedirectResponse
     {
-        if ($unit->users()->exists() || $unit->suratMasuk()->exists() || $unit->suratKeluar()->exists() || $unit->helpdeskTickets()->exists()) {
-            return back()->with('error', 'Unit tidak bisa dihapus karena masih dipakai user/surat/tiket.');
+        $dipakai = $unit->users()->withTrashed()->exists()
+            || $unit->suratMasuk()->withTrashed()->exists()
+            || $unit->suratKeluar()->withTrashed()->exists()
+            || $unit->helpdeskTickets()->exists()
+            || $unit->disposisi()->exists();
+
+        if ($dipakai) {
+            return back()->with('error', 'Unit tidak bisa dihapus karena masih dipakai user/surat/tiket/disposisi.');
         }
 
         $unit->delete();

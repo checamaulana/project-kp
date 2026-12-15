@@ -9,11 +9,16 @@ use App\Models\Unit;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('membatasi rekap disposisi sesuai keterlibatan pengguna', function () {
+it('membatasi rekap disposisi ke unit kepala unit', function () {
     $unitA = Unit::factory()->create();
     $unitB = Unit::factory()->create();
 
-    $staf = User::factory()->create([
+    $kepalaUnit = User::factory()->create([
+        'role' => RoleEnum::KEPALA_UNIT,
+        'status' => StatusUserEnum::ACTIVE,
+        'unit_id' => $unitA->id,
+    ]);
+    $stafUnitA = User::factory()->create([
         'role' => RoleEnum::STAF,
         'status' => StatusUserEnum::ACTIVE,
         'unit_id' => $unitA->id,
@@ -32,7 +37,7 @@ it('membatasi rekap disposisi sesuai keterlibatan pengguna', function () {
     Disposisi::factory()->create([
         'surat_masuk_id' => $suratA->id,
         'dari_user_id' => $lain->id,
-        'kepada_user_id' => $staf->id,
+        'kepada_user_id' => $stafUnitA->id,
         'kepada_unit_id' => null,
     ]);
     Disposisi::factory()->create([
@@ -48,7 +53,7 @@ it('membatasi rekap disposisi sesuai keterlibatan pengguna', function () {
         'kepada_unit_id' => null,
     ]);
 
-    $this->actingAs($staf)->get('/rekap/disposisi')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($kepalaUnit)->get('/rekap/disposisi')->assertInertia(fn (Assert $page) => $page
         ->component('Rekap/Disposisi')
         ->where('data.total', 2)
     );
@@ -64,41 +69,45 @@ it('membatasi rekap disposisi sesuai keterlibatan pengguna', function () {
 });
 
 it('memfilter rekap disposisi berdasarkan status', function () {
-    $staf = User::factory()->create([
-        'role' => RoleEnum::STAF,
+    $kepalaUnit = User::factory()->create([
+        'role' => RoleEnum::KEPALA_UNIT,
         'status' => StatusUserEnum::ACTIVE,
     ]);
     $surat = SuratMasuk::factory()->create([
         'tahun' => now()->year,
-        'unit_penerima_id' => $staf->unit_id,
+        'unit_penerima_id' => $kepalaUnit->unit_id,
     ]);
 
     Disposisi::factory()->create([
         'surat_masuk_id' => $surat->id,
-        'dari_user_id' => $staf->id,
-        'kepada_user_id' => $staf->id,
+        'dari_user_id' => $kepalaUnit->id,
+        'kepada_user_id' => $kepalaUnit->id,
         'status' => StatusDisposisiEnum::PENDING,
     ]);
     Disposisi::factory()->create([
         'surat_masuk_id' => $surat->id,
-        'dari_user_id' => $staf->id,
-        'kepada_user_id' => $staf->id,
+        'dari_user_id' => $kepalaUnit->id,
+        'kepada_user_id' => $kepalaUnit->id,
         'status' => StatusDisposisiEnum::SELESAI,
         'selesai_at' => now(),
     ]);
 
-    $this->actingAs($staf)->get('/rekap/disposisi?status=selesai')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($kepalaUnit)->get('/rekap/disposisi?status=selesai')->assertInertia(fn (Assert $page) => $page
         ->where('data.total', 1)
         ->where('data.data.0.status', 'selesai')
         ->where('filters.status', 'selesai')
     );
 });
 
-it('menolak export rekap disposisi untuk staf', function () {
+it('menolak akses rekap dan export rekap untuk staf', function () {
     $staf = User::factory()->create([
         'role' => RoleEnum::STAF,
         'status' => StatusUserEnum::ACTIVE,
     ]);
 
+    $this->actingAs($staf)->get('/rekap')->assertForbidden();
+    $this->actingAs($staf)->get('/rekap/surat-masuk')->assertForbidden();
+    $this->actingAs($staf)->get('/rekap/disposisi')->assertForbidden();
     $this->actingAs($staf)->get('/rekap/disposisi/export')->assertForbidden();
+    $this->actingAs($staf)->get('/rekap/surat-masuk/pdf')->assertForbidden();
 });

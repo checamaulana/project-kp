@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\RoleEnum;
 use App\Enums\StatusSuratMasukEnum;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,5 +65,34 @@ class SuratMasuk extends Model
     public function disposisis(): HasMany
     {
         return $this->hasMany(Disposisi::class);
+    }
+
+    /**
+     * Surat terlihat oleh pemilik unit penerima, pembuat, atau penerima disposisi
+     * (user maupun unit). Superadmin/Admin TU melihat semua surat.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU)) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $query) use ($user): void {
+            $query->where('created_by', $user->id)
+                ->orWhere(function (Builder $query) use ($user): void {
+                    $query->whereNotNull('unit_penerima_id')->where('unit_penerima_id', $user->unit_id);
+                })
+                ->orWhereHas('disposisis', function (Builder $query) use ($user): void {
+                    $query->where(function (Builder $query) use ($user): void {
+                        $query->where('kepada_user_id', $user->id);
+
+                        if ($user->unit_id !== null) {
+                            $query->orWhere(function (Builder $query) use ($user): void {
+                                $query->whereNotNull('kepada_unit_id')->where('kepada_unit_id', $user->unit_id);
+                            });
+                        }
+                    });
+                });
+        });
     }
 }

@@ -16,6 +16,7 @@ use App\Services\PdfGeneratorService;
 use App\Services\SuratKeluarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -120,6 +121,7 @@ class SuratKeluarController extends Controller
         $this->authorize('view', $suratKeluar);
 
         $suratKeluar->load(['kodeSurat', 'indeks', 'unitPembuat', 'createdBy', 'approvedBy']);
+        $suratKeluar->makeHidden(['file_path']);
 
         return Inertia::render('SuratKeluar/Show', [
             'surat' => $suratKeluar,
@@ -156,7 +158,7 @@ class SuratKeluarController extends Controller
             ->with('success', 'Surat keluar diperbarui.');
     }
 
-    public function submitForApproval(SuratKeluar $suratKeluar): RedirectResponse
+    public function submitForApproval(Request $request, SuratKeluar $suratKeluar): RedirectResponse
     {
         $this->authorize('update', $suratKeluar);
 
@@ -164,7 +166,7 @@ class SuratKeluarController extends Controller
             return back()->with('error', 'Hanya draft atau surat yang ditolak yang bisa disubmit.');
         }
 
-        $this->service->submitForApproval($suratKeluar);
+        $this->service->submitForApproval($suratKeluar, $request->user());
 
         return back()->with('success', 'Surat keluar disubmit. Menunggu approval Rektor.');
     }
@@ -203,20 +205,44 @@ class SuratKeluarController extends Controller
 
     public function previewNomor(Request $request)
     {
+        $this->authorize('create', SuratKeluar::class);
+
         $request->validate([
             'kode_surat_id' => ['required', 'exists:kode_surats,id'],
             'unit_pembuat_id' => ['required', 'exists:units,id'],
             'indeks_id' => ['required', 'exists:indeks,id'],
             'kode_turunan' => ['nullable', 'string'],
+            'tanggal_surat' => ['nullable', 'date'],
         ]);
+
+        $user = $request->user();
+        $unitId = $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU)
+            ? $request->integer('unit_pembuat_id')
+            : (int) $user->unit_id;
 
         $preview = $this->nomorGen->preview(
             $request->integer('kode_surat_id'),
-            $request->integer('unit_pembuat_id'),
+            $unitId,
             $request->integer('indeks_id'),
-            $request->input('kode_turunan')
+            $request->input('kode_turunan'),
+            null,
+            $request->input('tanggal_surat')
         );
 
         return response()->json(['nomor_surat' => $preview]);
+    }
+
+    public function download(SuratKeluar $suratKeluar)
+    {
+        $this->authorize('view', $suratKeluar);
+
+        if (empty($suratKeluar->file_path) || ! Storage::disk('local')->exists($suratKeluar->file_path)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        return Storage::disk('local')->download(
+            $suratKeluar->file_path,
+            $suratKeluar->file_name
+        );
     }
 }

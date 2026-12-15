@@ -16,14 +16,15 @@ class NomorSuratGenerator
      * Format: [KodeSurat]/[KodeUnit]/[Indeks][KodeTurunan]/[NoUrut]/[BulanRomawi]/[Tahun]
      * Contoh: UNIMUS/IT/ST.KP/001/VIII/2026
      */
-    public function generate(int $kodeSuratId, int $unitId, int $indeksId, ?string $kodeTurunan = null): string
+    public function generate(int $kodeSuratId, int $unitId, int $indeksId, ?string $kodeTurunan = null, ?int $tahun = null, ?string $tanggalSurat = null): string
     {
-        return DB::transaction(function () use ($kodeSuratId, $unitId, $indeksId, $kodeTurunan) {
+        return DB::transaction(function () use ($kodeSuratId, $unitId, $indeksId, $kodeTurunan, $tahun, $tanggalSurat) {
             $kodeSurat = KodeSurat::findOrFail($kodeSuratId);
             $unit = Unit::findOrFail($unitId);
             $indeks = Indeks::findOrFail($indeksId);
-            $tahun = Carbon::now()->year;
-            $bulanRomawi = $this->toRoman(Carbon::now()->month);
+            $tahun = $tahun ?? (int) (session('active_year') ?? Carbon::now()->year);
+            $tanggal = $tanggalSurat ? Carbon::parse($tanggalSurat) : Carbon::now();
+            $bulanRomawi = $this->toRoman($tanggal->month);
 
             $lastNo = SuratKeluar::withTrashed()->where('tahun', $tahun)
                 ->where('unit_pembuat_id', $unitId)
@@ -39,13 +40,14 @@ class NomorSuratGenerator
         });
     }
 
-    public function preview(int $kodeSuratId, int $unitId, int $indeksId, ?string $kodeTurunan = null): string
+    public function preview(int $kodeSuratId, int $unitId, int $indeksId, ?string $kodeTurunan = null, ?int $tahun = null, ?string $tanggalSurat = null): string
     {
         $kodeSurat = KodeSurat::find($kodeSuratId);
         $unit = Unit::find($unitId);
         $indeks = Indeks::find($indeksId);
-        $tahun = Carbon::now()->year;
-        $bulanRomawi = $this->toRoman(Carbon::now()->month);
+        $tahun = $tahun ?? (int) (session('active_year') ?? Carbon::now()->year);
+        $tanggal = $tanggalSurat ? Carbon::parse($tanggalSurat) : Carbon::now();
+        $bulanRomawi = $this->toRoman($tanggal->month);
 
         if (! $kodeSurat || ! $unit || ! $indeks) {
             return '';

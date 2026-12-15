@@ -11,6 +11,7 @@ use App\Notifications\SuratKeluarMenungguAccNotification;
 use App\Notifications\SuratKeluarRejectedNotification;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -28,11 +29,15 @@ class SuratKeluarService
         do {
             try {
                 return DB::transaction(function () use ($data, $file, $user) {
+                    $tahun = (int) (session('active_year') ?? now()->year);
+
                     $nomorSurat = $this->nomorGenerator->generate(
                         $data['kode_surat_id'],
                         $data['unit_pembuat_id'],
                         $data['indeks_id'],
-                        $data['kode_turunan'] ?? null
+                        $data['kode_turunan'] ?? null,
+                        $tahun,
+                        $data['tanggal_surat'] ?? null
                     );
 
                     $filePath = null;
@@ -40,12 +45,12 @@ class SuratKeluarService
                     if ($file) {
                         $fileName = $this->sanitizeFileName($file->getClientOriginalName());
                         $fileHash = $file->hashName();
-                        $filePath = $file->storeAs('surat-keluar/'.now()->year, $fileHash, 'local');
+                        $filePath = $file->storeAs("surat-keluar/{$tahun}", $fileHash, 'local');
                     }
 
                     return SuratKeluar::create([
                         'no_urut' => $this->extractNoUrut($nomorSurat),
-                        'tahun' => now()->year,
+                        'tahun' => $tahun,
                         'nomor_surat' => $nomorSurat,
                         'kode_surat_id' => $data['kode_surat_id'],
                         'indeks_id' => $data['indeks_id'],
@@ -83,13 +88,32 @@ class SuratKeluarService
 
         if ($file) {
             $data['file_name'] = $this->sanitizeFileName($file->getClientOriginalName());
-            $newPath = $file->storeAs('surat-keluar/'.now()->year, $file->hashName(), 'local');
+            $newPath = $file->storeAs('surat-keluar/'.$surat->tahun, $file->hashName(), 'local');
             $data['file_path'] = $newPath;
         }
 
-        unset($data['kode_surat_id'], $data['indeks_id'], $data['kode_turunan']);
+        $kodeTurunan = array_key_exists('kode_turunan', $data) ? $data['kode_turunan'] : $surat->kode_turunan;
+        $numberingChanged = (int) ($data['kode_surat_id'] ?? $surat->kode_surat_id) !== $surat->kode_surat_id
+            || (int) ($data['indeks_id'] ?? $surat->indeks_id) !== $surat->indeks_id
+            || (int) ($data['unit_pembuat_id'] ?? $surat->unit_pembuat_id) !== $surat->unit_pembuat_id
+            || ($kodeTurunan ?: null) !== $surat->kode_turunan
+            || (isset($data['tanggal_surat']) && Carbon::parse($data['tanggal_surat'])->month !== $surat->tanggal_surat->month);
 
-        DB::transaction(function () use ($surat, $data) {
+        DB::transaction(function () use ($surat, $data, $numberingChanged, $kodeTurunan): void {
+            if ($numberingChanged) {
+                $nomorSurat = $this->nomorGenerator->generate(
+                    (int) ($data['kode_surat_id'] ?? $surat->kode_surat_id),
+                    (int) ($data['unit_pembuat_id'] ?? $surat->unit_pembuat_id),
+                    (int) ($data['indeks_id'] ?? $surat->indeks_id),
+                    $kodeTurunan,
+                    $surat->tahun,
+                    $data['tanggal_surat'] ?? $surat->tanggal_surat->toDateString()
+                );
+
+                $data['nomor_surat'] = $nomorSurat;
+                $data['no_urut'] = $this->extractNoUrut($nomorSurat);
+            }
+
             $surat->update($data);
         });
 
@@ -100,7 +124,7 @@ class SuratKeluarService
         return $surat->refresh();
     }
 
-    public function submitForApproval(SuratKeluar $surat): SuratKeluar
+    public function submitForApproval(SuratKeluar $surat, ?User $actor = null): SuratKeluar
     {
         if (! in_array($surat->status, [StatusSuratKeluarEnum::DRAFT, StatusSuratKeluarEnum::DITOLAK], true)) {
             throw ValidationException::withMessages(['status' => 'Hanya draft atau surat yang ditolak yang bisa disubmit.']);
@@ -111,10 +135,20 @@ class SuratKeluarService
             'rejection_reason' => null,
         ]);
 
-        DB::afterCommit(function () use ($surat) {
+        DB::afterCommit(function () use ($surat, $actor): void {
             $admins = User::where('role', RoleEnum::SUPERADMIN)->active()->get();
-            foreach ($admins as $admin) {
-                $admin->notify(new SuratKeluarMenungguAccNotification($surat));
+            $kepalaUnit = User::where('role', RoleEnum::KEPALA_UNIT)
+                ->where('unit_id', $surat->unit_pembuat_id)
+                ->active()
+                ->get();
+
+            $recipients = $admins
+                ->merge($kepalaUnit)
+                ->unique('id')
+                ->reject(fn (User $user) => $actor !== null && $user->id === $actor->id);
+
+            foreach ($recipients as $recipient) {
+                $recipient->notify(new SuratKeluarMenungguAccNotification($surat));
             }
         });
 
@@ -175,16 +209,13 @@ class SuratKeluarService
     }
 
     /**
-     * Nomor surat memakai segmen no urut 3 digit (contoh: .../001/...).
-     * Ambil segmen pertama yang persis 3 digit sebagai no_urut.
+     * Nomor surat memakai segmen no urut sebelum bulan romawi (contoh: .../001/VIII/2026).
+     * Ambil segmen tepat sebelum bulan romawi agar kode unit/kode surat 3 digit tidak salah baca.
      */
     private function extractNoUrut(string $nomorSurat): int
     {
-        $parts = explode('/', $nomorSurat);
-        foreach ($parts as $part) {
-            if (preg_match('/^\d{3}$/', $part)) {
-                return (int) $part;
-            }
+        if (preg_match('#/(\d+)/(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)/\d{4}$#', $nomorSurat, $matches)) {
+            return (int) $matches[1];
         }
 
         return 1;

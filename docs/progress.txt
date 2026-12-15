@@ -377,3 +377,31 @@ Replaced all `route('xxx')` calls with Wayfinder imports from `@/routes`:
 - [x] `bun run build` — success
 - [x] `vendor/bin/pint` — pass
 - [x] `php artisan test --compact` — 30/30 pass (134 assertions)
+
+---
+
+## 2026-12-16 - Audit Fixes (Bug + Gap PRD)
+
+### DONE
+- [x] Disposisi lintas unit: penerima bisa lihat surat induk & meneruskan; policy `view` mengizinkan penerima disposisi
+- [x] Disposisi diteruskan/diarsipkan menutup pending disposisi induk (`selesai`)
+- [x] Disposisi ke unit menotifikasi semua user aktif unit dan dihitung di dashboard tiap user
+- [x] `YearToggle` dihapus dari header sesuai keputusan user; akses tahun lama lewat filter Rekap; pembuatan surat tetap memakai tahun aktif (default tahun berjalan)
+- [x] Rekap (semua halaman + export) dibatasi `superadmin, admin_tu, kepala_unit`; Rekap Disposisi memakai scope unit untuk kepala unit
+- [x] Submit surat keluar menotifikasi superadmin + kepala unit pembuat (kecuali aktor)
+- [x] Hapus unit dengan dependen soft-deleted dicegah lewat validasi (bukan 500)
+- [x] Sidebar: link Manajemen Unit & Audit Log untuk superadmin; menu Rekap hanya role berwenang
+- [x] `previewNomor` diproteksi policy + validasi unit sendiri
+- [x] Renumbering surat keluar saat kode/indeks/unit/tanggal berubah
+- [x] `extractNoUrut` membaca segmen sebelum bulan romawi (aman untuk kode 3 digit)
+- [x] Download lampiran surat keluar (route + tombol)
+- [x] Observer audit Disposisi & User; riwayat audit di detail surat masuk
+- [x] Notifikasi superadmin saat registrasi user baru
+- [x] Export PDF Rekap Surat Masuk/Keluar
+- [x] Kolom Isi di Rekap Disposisi; tombol Buat Disposisi disembunyikan saat surat selesai; pilihan user/unit disposisi saling mengosongkan
+
+### VERIFIKASI
+- [x] `bun run lint` - 0 error
+- [x] `bun run build` - success
+- [x] `vendor/bin/pint --dirty --format agent` - pass
+- [x] `php artisan test --compact` - 45/45 pass (226 assertions)

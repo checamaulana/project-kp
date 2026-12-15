@@ -35,6 +35,13 @@ class DisposisiService
                 'status' => StatusDisposisiEnum::PENDING,
             ]);
 
+            if ($parent && $parent->status === StatusDisposisiEnum::PENDING) {
+                $parent->update([
+                    'status' => StatusDisposisiEnum::SELESAI,
+                    'selesai_at' => now(),
+                ]);
+            }
+
             if ($data['aksi'] === AksiDisposisiEnum::DI_ARSIPKAN->value) {
                 $surat->update(['status' => StatusSuratMasukEnum::SELESAI]);
                 $disposisi->update([
@@ -50,6 +57,17 @@ class DisposisiService
                 if ($penerima && $penerima->isActive()) {
                     DB::afterCommit(fn () => $penerima->notify(new DisposisiBaruNotification($disposisi)));
                 }
+            } elseif ($disposisi->kepada_unit_id) {
+                $penerimaUnit = User::where('unit_id', $disposisi->kepada_unit_id)
+                    ->active()
+                    ->whereKeyNot($dari->id)
+                    ->get();
+
+                DB::afterCommit(function () use ($penerimaUnit, $disposisi): void {
+                    foreach ($penerimaUnit as $penerima) {
+                        $penerima->notify(new DisposisiBaruNotification($disposisi));
+                    }
+                });
             }
 
             return $disposisi;

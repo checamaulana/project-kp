@@ -1,7 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutDashboard, FileInput, FileOutput, Inbox, Wrench, HelpCircle, Bell, BarChart3, Settings } from 'lucide-react';
+import { LayoutDashboard, FileInput, FileOutput, Inbox, Wrench, HelpCircle, Bell, BarChart3, Settings, Building2, ScrollText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import { index as auditLogsIndex } from '@/routes/admin/audit-logs';
+import { index as adminUnitsIndex } from '@/routes/admin/units';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as disposisiIndex } from '@/routes/disposisi';
 import { index as helpdeskIndex, create as helpdeskCreate } from '@/routes/helpdesk';
@@ -46,12 +48,21 @@ const navSections: NavSection[] = [
         label: 'Laporan',
         items: [
             { href: notificationsIndex.url(), label: 'Notifikasi', icon: Bell },
-            { href: rekapIndex.url(), label: 'Rekap & Laporan', icon: BarChart3 },
+            {
+                href: rekapIndex.url(),
+                label: 'Rekap & Laporan',
+                icon: BarChart3,
+                roles: ['superadmin', 'admin_tu', 'kepala_unit'],
+            },
         ],
     },
     {
         label: 'Sistem',
-        items: [{ href: adminUsersIndex.url(), label: 'Manajemen User', icon: Settings, roles: ['superadmin'] }],
+        items: [
+            { href: adminUsersIndex.url(), label: 'Manajemen User', icon: Settings, roles: ['superadmin'] },
+            { href: adminUnitsIndex.url(), label: 'Manajemen Unit', icon: Building2, roles: ['superadmin'] },
+            { href: auditLogsIndex.url(), label: 'Audit Log', icon: ScrollText, roles: ['superadmin'] },
+        ],
     },
 ];
 
