@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\HelpdeskStatusEnum;
+use App\Enums\RoleEnum;
 use App\Enums\StatusDisposisiEnum;
 use App\Models\Disposisi;
 use App\Models\HelpdeskTicket;
@@ -23,11 +24,12 @@ class DashboardController extends Controller
             ->when(! $user->canHandleHelpdesk(), fn ($q) => $q->where('pelapor_id', $user->id));
 
         $stats = [
-            'surat_masuk' => SuratMasuk::where('unit_penerima_id', $user->unit_id)
-                ->where('tahun', $activeYear)
+            // Superadmin/Admin TU see all units (consistent with Rekap); others scoped to own unit.
+            'surat_masuk' => SuratMasuk::where('tahun', $activeYear)
+                ->when(! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU), fn ($q) => $q->where('unit_penerima_id', $user->unit_id))
                 ->count(),
-            'surat_keluar' => SuratKeluar::where('unit_pembuat_id', $user->unit_id)
-                ->where('tahun', $activeYear)
+            'surat_keluar' => SuratKeluar::where('tahun', $activeYear)
+                ->when(! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU), fn ($q) => $q->where('unit_pembuat_id', $user->unit_id))
                 ->count(),
             'disposisi_pending' => Disposisi::where('kepada_user_id', $user->id)
                 ->where('status', StatusDisposisiEnum::PENDING)
@@ -38,8 +40,8 @@ class DashboardController extends Controller
         ];
 
         $recentSuratMasuk = SuratMasuk::with(['unitPenerima', 'indeks'])
-            ->where('unit_penerima_id', $user->unit_id)
             ->where('tahun', $activeYear)
+            ->when(! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU), fn ($q) => $q->where('unit_penerima_id', $user->unit_id))
             ->latest('tanggal_terima')
             ->limit(5)
             ->get();

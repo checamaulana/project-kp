@@ -39,6 +39,14 @@ class HelpdeskTicketPolicy
 
     public function tutup(User $user, HelpdeskTicket $ticket): bool
     {
-        return $user->canHandleHelpdesk() && in_array($ticket->status, [HelpdeskStatusEnum::BARU, HelpdeskStatusEnum::DIPROSES], true);
+        if ($ticket->status === HelpdeskStatusEnum::DITUTUP) {
+            return false;
+        }
+
+        if ($user->canHandleHelpdesk()) {
+            return true;
+        }
+
+        return $ticket->pelapor_id === $user->id && $ticket->status === HelpdeskStatusEnum::SELESAI;
     }
 }

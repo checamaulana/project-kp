@@ -27,16 +27,10 @@ class PasswordResetLinkController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $status = Password::sendResetLink(
+        Password::sendResetLink(
             $request->only('email')
         );
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', 'Link reset password telah dikirim ke email Anda (berlaku 60 menit).');
-        }
-
-        return back()->withErrors([
-            'email' => 'Email tidak terdaftar di sistem kami.',
-        ]);
+        return back()->with('status', 'Jika email terdaftar di sistem kami, link reset password telah dikirim (berlaku 60 menit).');
     }
 }

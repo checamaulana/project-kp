@@ -25,6 +25,7 @@ class HelpdeskController extends Controller
 
         $request->validate([
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:'.implode(',', array_column(\App\Enums\HelpdeskStatusEnum::cases(), 'value'))],
             'kategori' => ['nullable', 'in:'.implode(',', array_column(\App\Enums\HelpdeskKategoriEnum::cases(), 'value'))],
         ]);
@@ -44,10 +45,11 @@ class HelpdeskController extends Controller
             $query->where('kategori', $kategori);
         }
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('kode_tiket', 'like', "%{$search}%")
-                    ->orWhere('nama_pelapor', 'like', "%{$search}%")
-                    ->orWhere('deskripsi', 'like', "%{$search}%");
+            $escaped = addcslashes($search, '\\%_');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('kode_tiket', 'like', "%{$escaped}%")
+                    ->orWhere('nama_pelapor', 'like', "%{$escaped}%")
+                    ->orWhere('deskripsi', 'like', "%{$escaped}%");
             });
         }
 
@@ -72,6 +74,8 @@ class HelpdeskController extends Controller
 
     public function create(Request $request): Response
     {
+        $this->authorize('create', HelpdeskTicket::class);
+
         $user = $request->user();
 
         return Inertia::render('Helpdesk/Create', [
@@ -83,6 +87,8 @@ class HelpdeskController extends Controller
 
     public function store(HelpdeskStoreRequest $request): RedirectResponse
     {
+        $this->authorize('create', HelpdeskTicket::class);
+
         $ticket = $this->service->create(
             $request->validated(),
             $request->file('lampiran'),
@@ -99,6 +105,10 @@ class HelpdeskController extends Controller
         $this->authorize('view', $helpdesk);
 
         $helpdesk->load(['unit', 'pelapor', 'handler', 'progress.user']);
+
+        $helpdesk->setAttribute('lampiran', collect($helpdesk->lampiranList())
+            ->map(fn ($f) => ['name' => $f['name'] ?? null])
+            ->values());
 
         $user = $request->user();
 
@@ -118,7 +128,11 @@ class HelpdeskController extends Controller
             'komentar' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $this->service->proses($helpdesk, $request->user(), $data['komentar'] ?? null);
+        try {
+            $this->service->proses($helpdesk, $request->user(), $data['komentar'] ?? null);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['komentar' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Tiket mulai diproses.');
     }
@@ -127,7 +141,11 @@ class HelpdeskController extends Controller
     {
         $this->authorize('selesaikan', $helpdesk);
 
-        $this->service->selesaikan($helpdesk, $request->user(), $request->input('tindak_lanjut'));
+        try {
+            $this->service->selesaikan($helpdesk, $request->user(), $request->input('tindak_lanjut'));
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['tindak_lanjut' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Tiket selesai. Tindak lanjut telah disimpan.');
     }
@@ -140,7 +158,11 @@ class HelpdeskController extends Controller
             'komentar' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $this->service->tutup($helpdesk, $request->user(), $data['komentar'] ?? null);
+        try {
+            $this->service->tutup($helpdesk, $request->user(), $data['komentar'] ?? null);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['komentar' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Tiket ditutup.');
     }

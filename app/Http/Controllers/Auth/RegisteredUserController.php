@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\RoleEnum;
 use App\Enums\StatusUserEnum;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
-
-use App\Http\Controllers\Controller;
 
 class RegisteredUserController extends Controller
 {
@@ -28,7 +26,7 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'username' => $request->username,
             'email' => $request->email,
-            'password' => bcrypt($request->password),
+            'password' => $request->password,
             'unit_id' => $request->unit_id,
             'role' => $request->role,
             'status' => StatusUserEnum::PENDING,

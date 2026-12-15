@@ -11,7 +11,7 @@ class HelpdeskStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user()?->can('create', \App\Models\HelpdeskTicket::class) ?? false;
     }
 
     public function rules(): array
@@ -22,8 +22,9 @@ class HelpdeskStoreRequest extends FormRequest
             'kategori' => ['required', Rule::enum(HelpdeskKategoriEnum::class)],
             'jenis_permintaan' => ['required', Rule::enum(HelpdeskJenisPermintaanEnum::class)],
             'deskripsi' => ['required', 'string', 'min:5', 'max:2000'],
+            // Maks 5 file @ 5MB; total gabungan tidak divalidasi di sini (maks ~25MB).
             'lampiran' => ['nullable', 'array', 'max:5'],
-            'lampiran.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'lampiran.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:5120'],
         ];
     }
 

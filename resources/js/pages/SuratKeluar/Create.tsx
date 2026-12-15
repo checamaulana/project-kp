@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { Loader2, Save, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -30,7 +30,7 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
         unit_pembuat_id: String(userUnitId),
         indeks_id: '',
         kode_turunan: '',
-        tanggal_surat: new Date().toISOString().split('T')[0],
+        tanggal_surat: new Date().toLocaleDateString('en-CA'),
         kepada: '',
         perihal: '',
         penanda_tangan: '',
@@ -43,6 +43,8 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
 
     const [nomorPreview, setNomorPreview] = useState('');
     const [showSTFields, setShowSTFields] = useState(false);
+    const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const previewAbort = useRef<AbortController | null>(null);
 
     useEffect(() => {
         const selected = indeksOptions.find((i) => String(i.id) === data.indeks_id);
@@ -53,7 +55,17 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
     }, [data.indeks_id, indeksOptions, setData]);
 
     useEffect(() => {
-        if (data.kode_surat_id && data.unit_pembuat_id && data.indeks_id) {
+        if (!(data.kode_surat_id && data.unit_pembuat_id && data.indeks_id)) {
+            setNomorPreview('');
+            return;
+        }
+        if (previewTimer.current) {
+            clearTimeout(previewTimer.current);
+        }
+        previewAbort.current?.abort();
+        previewTimer.current = setTimeout(() => {
+            const controller = new AbortController();
+            previewAbort.current = controller;
             const fd = new FormData();
             fd.append('kode_surat_id', data.kode_surat_id);
             fd.append('unit_pembuat_id', data.unit_pembuat_id);
@@ -66,6 +78,7 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
             fetch(previewNomor.url(), {
                 method: 'POST',
                 body: fd,
+                signal: controller.signal,
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     ...(xsrfToken ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrfToken) } : {}),
@@ -76,10 +89,17 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
                     return r.json();
                 })
                 .then((d) => setNomorPreview(d.nomor_surat ?? ''))
-                .catch(() => setNomorPreview(''));
-        } else {
-            setNomorPreview('');
-        }
+                .catch((e: Error) => {
+                    if (e.name === 'AbortError') return;
+                    setNomorPreview('');
+                });
+        }, 300);
+        return () => {
+            if (previewTimer.current) {
+                clearTimeout(previewTimer.current);
+            }
+            previewAbort.current?.abort();
+        };
     }, [data.kode_surat_id, data.unit_pembuat_id, data.indeks_id, data.kode_turunan]);
 
     const submit = (e: React.FormEvent) => {
@@ -103,6 +123,7 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
                         <div className="flex items-center gap-2 font-medium text-blue-900">
                             <Sparkles className="h-4 w-4" />
                             Preview Nomor Surat:
+                            <span className="font-normal text-blue-700">(estimasi, dapat berubah)</span>
                         </div>
                         <div className="mt-1 font-mono text-blue-800">{nomorPreview}</div>
                     </div>

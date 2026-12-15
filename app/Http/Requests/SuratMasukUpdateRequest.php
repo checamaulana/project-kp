@@ -3,12 +3,22 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class SuratMasukUpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user()?->isActive() ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        foreach (['keterangan', 'indeks_id', 'unit_penerima_id'] as $key) {
+            if ($this->input($key) === '') {
+                $this->merge([$key => null]);
+            }
+        }
     }
 
     public function rules(): array
@@ -20,9 +30,9 @@ class SuratMasukUpdateRequest extends FormRequest
             'pengirim' => ['required', 'string', 'max:255'],
             'perihal' => ['required', 'string', 'max:255'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
-            'indeks_id' => ['nullable', 'exists:indeks,id'],
-            'unit_penerima_id' => ['required', 'exists:units,id'],
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'indeks_id' => ['nullable', Rule::exists('indeks', 'id')->where('is_active', true)],
+            'unit_penerima_id' => ['required', Rule::exists('units', 'id')->where('is_active', true)],
+            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:10240'],
         ];
     }
 

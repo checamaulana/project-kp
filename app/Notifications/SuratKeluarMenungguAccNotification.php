@@ -4,9 +4,10 @@ namespace App\Notifications;
 
 use App\Models\SuratKeluar;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class SuratKeluarMenungguAccNotification extends Notification
+class SuratKeluarMenungguAccNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

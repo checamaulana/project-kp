@@ -22,6 +22,10 @@ interface SuratMasukItem {
     unit_penerima: { id: number; nama: string; kode: string };
     creator: { id: number; name: string };
     indeks: { id: number; kode: string; nama: string } | null;
+    can: {
+        update: boolean;
+        delete: boolean;
+    };
 }
 
 interface SuratMasukIndexProps {
@@ -127,15 +131,19 @@ export default function SuratMasukIndex({ suratMasuks, filters, activeYear }: Su
                                                 <ButtonLink href={show({ surat_masuk: s.id }).url} size="icon" variant="ghost" title="Lihat">
                                                     <Eye className="icon-nav" />
                                                 </ButtonLink>
-                                                <ButtonLink href={edit({ surat_masuk: s.id }).url} size="icon" variant="ghost" title="Edit">
-                                                    <Edit className="icon-nav" />
-                                                </ButtonLink>
+                                                {s.can.update && (
+                                                    <ButtonLink href={edit({ surat_masuk: s.id }).url} size="icon" variant="ghost" title="Edit">
+                                                        <Edit className="icon-nav" />
+                                                    </ButtonLink>
+                                                )}
                                                 <ButtonAnchor href={download({ suratMasuk: s.id }).url} size="icon" variant="ghost" title="Download">
                                                     <Download className="icon-nav" />
                                                 </ButtonAnchor>
-                                                <Button size="icon" variant="ghost" title="Hapus" onClick={() => handleDelete(s.id)}>
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
+                                                {s.can.delete && (
+                                                    <Button size="icon" variant="ghost" title="Hapus" onClick={() => handleDelete(s.id)}>
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                    </Button>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>

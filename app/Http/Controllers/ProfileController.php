@@ -36,7 +36,7 @@ class ProfileController extends Controller
         ]);
 
         $request->user()->update([
-            'password' => bcrypt($request->password),
+            'password' => $request->password,
         ]);
 
         return back()->with('success', 'Password berhasil diubah.');

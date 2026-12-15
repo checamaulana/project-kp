@@ -33,9 +33,17 @@ export interface Indeks {
     is_active: boolean;
 }
 
+export interface AuthCan {
+    manage_users: boolean;
+    create_surat_keluar: boolean;
+    delete_surat: boolean;
+    export_rekap: boolean;
+}
+
 export interface AuthProps {
     auth: {
         user: User;
+        can: AuthCan;
     };
     flash?: {
         success?: string;

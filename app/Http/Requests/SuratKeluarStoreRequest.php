@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\RoleEnum;
 use App\Models\Indeks;
+use App\Models\SuratKeluar;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +12,20 @@ class SuratKeluarStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user()?->can('create', SuratKeluar::class) ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->user() && ! $this->user()->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU)) {
+            $this->merge(['unit_pembuat_id' => $this->user()->unit_id]);
+        }
+
+        foreach (['kode_turunan', 'tembusan', 'keterangan'] as $key) {
+            if ($this->input($key) === '') {
+                $this->merge([$key => null]);
+            }
+        }
     }
 
     public function rules(): array
@@ -19,20 +34,21 @@ class SuratKeluarStoreRequest extends FormRequest
         $isSuratTugas = $indeks?->kode === 'ST';
 
         $rules = [
-            'kode_surat_id' => ['required', 'exists:kode_surats,id'],
-            'indeks_id' => ['required', 'exists:indeks,id'],
+            'kode_surat_id' => ['required', Rule::exists('kode_surats', 'id')->where('is_active', true)],
+            'indeks_id' => ['required', Rule::exists('indeks', 'id')->where('is_active', true)],
             'tanggal_surat' => ['required', 'date'],
             'kepada' => ['required', 'string', 'max:255'],
             'perihal' => ['required', 'string', 'max:255'],
             'penanda_tangan' => ['required', 'string', 'max:255'],
             'tembusan' => ['nullable', 'string', 'max:1000'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
-            'unit_pembuat_id' => ['required', 'exists:units,id'],
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'unit_pembuat_id' => ['required', Rule::exists('units', 'id')->where('is_active', true)],
+            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:10240'],
         ];
 
         if ($isSuratTugas) {
-            $rules['kode_turunan'] = ['required', Rule::in(['KP', 'KM'])];
+            $allowed = $indeks->kode_turunan ?? ['KP', 'KM'];
+            $rules['kode_turunan'] = ['required', Rule::in((array) $allowed)];
             $rules['tanggal_mulai_penugasan'] = ['required', 'date'];
             $rules['tanggal_selesai_penugasan'] = ['required', 'date', 'after_or_equal:tanggal_mulai_penugasan'];
         } else {

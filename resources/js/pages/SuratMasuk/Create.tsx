@@ -16,7 +16,7 @@ interface Props {
 
 export default function SuratMasukCreate({ indeksOptions, units }: Props) {
     const { data, setData, post, processing, errors } = useForm({
-        tanggal_terima: new Date().toISOString().split('T')[0],
+        tanggal_terima: new Date().toLocaleDateString('en-CA'),
         tanggal_surat: '',
         nomor_surat: '',
         pengirim: '',

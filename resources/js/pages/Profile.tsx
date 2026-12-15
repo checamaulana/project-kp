@@ -11,12 +11,12 @@ import { update, password } from '@/routes/profile';
 import type { User } from '@/types';
 
 export default function Profile() {
-    const { auth } = usePage<{ auth: { user: User } }>().props;
-    const user = auth.user;
+    const { auth } = usePage<{ auth?: { user?: User } }>().props;
+    const user = auth?.user;
 
     const { data, setData, patch, processing, errors } = useForm({
-        name: user.name,
-        email: user.email,
+        name: user?.name ?? '',
+        email: user?.email ?? '',
     });
 
     const {
@@ -35,11 +35,14 @@ export default function Profile() {
         e.preventDefault();
         patch(update.url());
     };
-
     const submitPassword = (e: React.FormEvent) => {
         e.preventDefault();
         put(password.url());
     };
+
+    if (!user) {
+        return null;
+    }
 
     return (
         <AppLayout>

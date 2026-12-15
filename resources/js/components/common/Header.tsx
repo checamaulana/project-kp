@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { edit as profileEdit } from '@/routes/profile';
-import type { User } from '@/types';
+import type { AuthCan, User } from '@/types';
 
 interface HeaderProps {
     title?: string;
@@ -22,8 +22,11 @@ interface HeaderProps {
 }
 
 export function Header({ title, breadcrumb }: HeaderProps) {
-    const { auth, unread_notifications_count } = usePage<{ auth: { user: User }; unread_notifications_count: number }>().props;
-    const user = auth.user;
+    const { auth, unread_notifications_count } = usePage<{
+        auth?: { user?: User; can?: AuthCan };
+        unread_notifications_count?: number;
+    }>().props;
+    const user = auth?.user;
 
     const now = new Date();
     const today = `${now.toLocaleDateString('id-ID', {
@@ -32,6 +35,10 @@ export function Header({ title, breadcrumb }: HeaderProps) {
         month: 'long',
         year: 'numeric',
     })} • ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':')}`;
+
+    if (!user) {
+        return <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E2E8E0] bg-white px-6" />;
+    }
 
     return (
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E2E8E0] bg-white px-6">
@@ -83,7 +90,7 @@ export function Header({ title, breadcrumb }: HeaderProps) {
                         </div>
                         <div className="hidden text-left md:block">
                             <div className="text-xs leading-tight font-semibold text-foreground">{user.name}</div>
-                            <div className="text-[10px] leading-tight text-muted-foreground capitalize">{user.role.replace('_', ' ')}</div>
+                            <div className="text-[10px] leading-tight text-muted-foreground capitalize">{user.role.split('_').join(' ')}</div>
                         </div>
                         <ChevronDown className="icon-sm text-muted-foreground" />
                     </DropdownMenuTrigger>
@@ -102,7 +109,7 @@ export function Header({ title, breadcrumb }: HeaderProps) {
                             <UserIcon className="icon-sm text-muted-foreground" />
                             Profil Saya
                         </DropdownMenuItem>
-                        {user.role === 'superadmin' && (
+                        {auth?.can?.manage_users && (
                             <DropdownMenuItem
                                 render={<Link href={adminUsersIndex.url()} />}
                                 className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted focus:bg-muted"

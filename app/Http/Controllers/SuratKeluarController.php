@@ -16,6 +16,7 @@ use App\Services\PdfGeneratorService;
 use App\Services\SuratKeluarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,10 +31,11 @@ class SuratKeluarController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $activeYear = session('active_year', now()->year);
+        $activeYear = (int) session('active_year', now()->year);
 
         $request->validate([
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:'.implode(',', array_column(StatusSuratKeluarEnum::cases(), 'value'))],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date'],
@@ -61,16 +63,20 @@ class SuratKeluarController extends Controller
         }
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nomor_surat', 'like', "%{$search}%")
-                    ->orWhere('kepada', 'like', "%{$search}%")
-                    ->orWhere('perihal', 'like', "%{$search}%");
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('nomor_surat', 'like', "%{$escaped}%")
+                    ->orWhere('kepada', 'like', "%{$escaped}%")
+                    ->orWhere('perihal', 'like', "%{$escaped}%");
             });
         }
 
         $suratKeluars = $query->paginate($perPage)->withQueryString();
 
-        $pendingCount = SuratKeluar::where('status', StatusSuratKeluarEnum::MENUNGGU_ACC)->count();
+        $pendingCount = SuratKeluar::where('tahun', $activeYear)
+            ->where('status', StatusSuratKeluarEnum::MENUNGGU_ACC)
+            ->when(! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU), fn ($q) => $q->where('unit_pembuat_id', $user->unit_id))
+            ->count();
 
         return Inertia::render('SuratKeluar/Index', [
             'suratKeluars' => $suratKeluars,
@@ -82,6 +88,8 @@ class SuratKeluarController extends Controller
 
     public function create(Request $request): Response
     {
+        $this->authorize('create', SuratKeluar::class);
+
         $user = $request->user();
 
         return Inertia::render('SuratKeluar/Create', [
@@ -94,6 +102,8 @@ class SuratKeluarController extends Controller
 
     public function store(SuratKeluarStoreRequest $request): RedirectResponse
     {
+        $this->authorize('create', SuratKeluar::class);
+
         $surat = $this->service->create(
             $request->validated(),
             $request->file('file'),
@@ -105,7 +115,7 @@ class SuratKeluarController extends Controller
             ->with('success', 'Draft surat keluar berhasil dibuat. Submit untuk approval Rektor.');
     }
 
-    public function show(SuratKeluar $suratKeluar): Response
+    public function show(Request $request, SuratKeluar $suratKeluar): Response
     {
         $this->authorize('view', $suratKeluar);
 
@@ -113,6 +123,8 @@ class SuratKeluarController extends Controller
 
         return Inertia::render('SuratKeluar/Show', [
             'surat' => $suratKeluar,
+            'canApprove' => $request->user()->can('approve', $suratKeluar),
+            'canUpdate' => $request->user()->can('update', $suratKeluar),
         ]);
     }
 
@@ -130,6 +142,8 @@ class SuratKeluarController extends Controller
 
     public function update(SuratKeluarUpdateRequest $request, SuratKeluar $suratKeluar): RedirectResponse
     {
+        $this->authorize('update', $suratKeluar);
+
         $this->service->update(
             $suratKeluar,
             $request->validated(),
@@ -146,8 +160,8 @@ class SuratKeluarController extends Controller
     {
         $this->authorize('update', $suratKeluar);
 
-        if ($suratKeluar->status !== StatusSuratKeluarEnum::DRAFT) {
-            return back()->with('error', 'Hanya draft yang bisa disubmit.');
+        if (! in_array($suratKeluar->status, [StatusSuratKeluarEnum::DRAFT, StatusSuratKeluarEnum::DITOLAK], true)) {
+            return back()->with('error', 'Hanya draft atau surat yang ditolak yang bisa disubmit.');
         }
 
         $this->service->submitForApproval($suratKeluar);
@@ -184,7 +198,7 @@ class SuratKeluarController extends Controller
         }
 
         return $this->pdf->generateSuratKeluar($suratKeluar)
-            ->stream("surat-keluar-{$suratKeluar->nomor_surat}.pdf");
+            ->stream('surat-keluar-'.Str::slug($suratKeluar->nomor_surat, '_').'.pdf');
     }
 
     public function previewNomor(Request $request)

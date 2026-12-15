@@ -60,7 +60,7 @@
         <p>Semarang, {{ \Carbon\Carbon::parse($surat->tanggal_surat)->format('d F Y') }}</p>
         <p>{{ $surat->penanda_tangan }}</p>
         <br><br><br><br>
-        <p><strong><u>{{ $surat->approvedBy->name ?? $surat->penanda_tangan }}</u></strong></p>
+        <p><strong><u>{{ $surat->approvedBy?->name ?? $surat->penanda_tangan }}</u></strong></p>
         @if($surat->approvedBy)
         <p style="font-size: 10pt;">Disetujui: {{ \Carbon\Carbon::parse($surat->approved_at)->format('d/m/Y H:i') }}</p>
         @endif
@@ -69,7 +69,7 @@
     @if($surat->tembusan)
     <div class="footer">
         <strong>Tembusan:</strong>
-        <pre style="font-family: inherit; margin: 0;">{!! $surat->tembusan !!}</pre>
+        <pre style="font-family: inherit; margin: 0;">{!! nl2br(e($surat->tembusan)) !!}</pre>
     </div>
     @endif
 </body>

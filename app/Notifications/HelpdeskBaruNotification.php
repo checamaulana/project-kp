@@ -4,9 +4,10 @@ namespace App\Notifications;
 
 use App\Models\HelpdeskTicket;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class HelpdeskBaruNotification extends Notification
+class HelpdeskBaruNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

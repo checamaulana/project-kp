@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\RoleEnum;
+use App\Models\SuratKeluar;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,11 +37,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'can' => [
+                    'manage_users' => $user?->canManageUsers() ?? false,
+                    'create_surat_keluar' => $user?->can('create', SuratKeluar::class) ?? false,
+                    'delete_surat' => $user?->canDeleteSurat() ?? false,
+                    'export_rekap' => $user?->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU, RoleEnum::KEPALA_UNIT) ?? false,
+                ],
             ],
             'active_year' => $request->session()->get('active_year', now()->year),
             'unread_notifications_count' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,

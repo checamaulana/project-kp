@@ -3,75 +3,95 @@
 namespace App\Services;
 
 use App\Enums\HelpdeskStatusEnum;
+use App\Enums\RoleEnum;
 use App\Models\HelpdeskProgress;
 use App\Models\HelpdeskTicket;
 use App\Models\User;
 use App\Notifications\HelpdeskBaruNotification;
 use App\Notifications\HelpdeskProgressNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class HelpdeskService
 {
     public function create(array $data, ?array $files, User $user): HelpdeskTicket
     {
-        return DB::transaction(function () use ($data, $files, $user) {
-            $tahun = now()->year;
-            $lastNo = HelpdeskTicket::whereYear('created_at', $tahun)
-                ->lockForUpdate()
-                ->selectRaw('MAX(CAST(SUBSTRING(kode_tiket, 2) AS UNSIGNED)) as max_no')
-                ->value('max_no') ?? 0;
-            $kodeTiket = str_pad((string) ($lastNo + 1), 4, '0', STR_PAD_LEFT);
+        $tahun = now()->year;
 
-            $lampiranPaths = [];
-            if ($files) {
-                foreach ($files as $file) {
-                    $hash = $file->hashName();
-                    $path = $file->storeAs("helpdesk/{$tahun}", $hash, 'local');
-                    $lampiranPaths[] = [
-                        'name' => $file->getClientOriginalName(),
-                        'path' => $path,
-                    ];
-                }
+        $storedPaths = [];
+        if ($files) {
+            foreach ($files as $file) {
+                $safeName = mb_substr(basename($file->getClientOriginalName()), 0, 100);
+                $path = $file->storeAs("helpdesk/{$tahun}", $file->hashName(), 'local');
+                $storedPaths[] = [
+                    'name' => $safeName,
+                    'path' => $path,
+                ];
+            }
+        }
+
+        try {
+            return DB::transaction(function () use ($data, $user, $tahun, $storedPaths) {
+                $lastNo = HelpdeskTicket::where('kode_tiket', 'like', "#{$tahun}-%")
+                    ->lockForUpdate()
+                    ->selectRaw('MAX(CAST(SUBSTRING(kode_tiket, 7) AS UNSIGNED)) as max_no')
+                    ->value('max_no') ?? 0;
+                $kodeTiket = '#'.$tahun.'-'.str_pad((string) ($lastNo + 1), 4, '0', STR_PAD_LEFT);
+
+                $ticket = HelpdeskTicket::create([
+                    'kode_tiket' => $kodeTiket,
+                    'nama_pelapor' => $data['nama_pelapor'] ?? $user->name,
+                    'unit_id' => $data['unit_id'],
+                    'kategori' => $data['kategori'],
+                    'jenis_permintaan' => $data['jenis_permintaan'],
+                    'deskripsi' => $data['deskripsi'],
+                    'lampiran' => $storedPaths,
+                    'pelapor_id' => $user->id,
+                    'status' => HelpdeskStatusEnum::BARU,
+                ]);
+
+                HelpdeskProgress::create([
+                    'helpdesk_ticket_id' => $ticket->id,
+                    'user_id' => $user->id,
+                    'komentar' => 'Tiket dibuat.',
+                    'status_sebelum' => null,
+                    'status_sesudah' => HelpdeskStatusEnum::BARU->value,
+                    'created_at' => now(),
+                ]);
+
+                // Notif ke admin/superadmin aktif, setelah commit, chunk per 100
+                DB::afterCommit(function () use ($ticket): void {
+                    User::whereIn('role', [RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU])
+                        ->chunk(100, function ($handlers) use ($ticket): void {
+                            foreach ($handlers as $handler) {
+                                if ($handler->isActive()) {
+                                    $handler->notify(new HelpdeskBaruNotification($ticket));
+                                }
+                            }
+                        });
+                });
+
+                return $ticket;
+            });
+        } catch (\Throwable $e) {
+            foreach ($storedPaths as $stored) {
+                Storage::disk('local')->delete($stored['path']);
             }
 
-            $ticket = HelpdeskTicket::create([
-                'kode_tiket' => '#'.$kodeTiket,
-                'nama_pelapor' => $data['nama_pelapor'] ?? $user->name,
-                'unit_id' => $data['unit_id'],
-                'kategori' => $data['kategori'],
-                'jenis_permintaan' => $data['jenis_permintaan'],
-                'deskripsi' => $data['deskripsi'],
-                'lampiran' => $lampiranPaths,
-                'pelapor_id' => $user->id,
-                'status' => HelpdeskStatusEnum::BARU,
-            ]);
-
-            HelpdeskProgress::create([
-                'helpdesk_ticket_id' => $ticket->id,
-                'user_id' => $user->id,
-                'komentar' => 'Tiket dibuat.',
-                'status_sebelum' => null,
-                'status_sesudah' => HelpdeskStatusEnum::BARU->value,
-                'created_at' => now(),
-            ]);
-
-            // Notif ke admin/superadmin
-            $handlers = User::whereIn('role', [\App\Enums\RoleEnum::SUPERADMIN, \App\Enums\RoleEnum::ADMIN_TU])->get();
-            foreach ($handlers as $handler) {
-                $handler->notify(new HelpdeskBaruNotification($ticket));
-            }
-
-            return $ticket;
-        });
+            throw $e;
+        }
     }
 
     public function proses(HelpdeskTicket $ticket, User $handler, ?string $komentar = null): HelpdeskTicket
     {
-        if (! $ticket->isBaru()) {
-            throw new \RuntimeException('Hanya tiket berstatus baru yang bisa diproses.');
-        }
-
         return DB::transaction(function () use ($ticket, $handler, $komentar) {
+            $ticket = HelpdeskTicket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            if (! $ticket->isBaru()) {
+                throw new \RuntimeException('Hanya tiket berstatus baru yang bisa diproses.');
+            }
+
             $sebelum = $ticket->status;
             $ticket->update([
                 'status' => HelpdeskStatusEnum::DIPROSES,
@@ -98,14 +118,17 @@ class HelpdeskService
 
     public function selesaikan(HelpdeskTicket $ticket, User $handler, string $tindakLanjut): HelpdeskTicket
     {
-        if (! $ticket->isDiproses()) {
-            throw new \RuntimeException('Hanya tiket berstatus diproses yang bisa diselesaikan.');
-        }
-
         return DB::transaction(function () use ($ticket, $handler, $tindakLanjut) {
+            $ticket = HelpdeskTicket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            if (! $ticket->isDiproses()) {
+                throw new \RuntimeException('Hanya tiket berstatus diproses yang bisa diselesaikan.');
+            }
+
             $sebelum = $ticket->status;
             $ticket->update([
                 'status' => HelpdeskStatusEnum::SELESAI,
+                'handler_id' => $handler->id,
                 'tindak_lanjut' => $tindakLanjut,
                 'selesai_at' => now(),
             ]);
@@ -129,15 +152,21 @@ class HelpdeskService
 
     public function tutup(HelpdeskTicket $ticket, User $user, ?string $komentar = null): HelpdeskTicket
     {
-        if ($ticket->isSelesai() || $ticket->status === HelpdeskStatusEnum::DITUTUP) {
-            throw new \RuntimeException('Tiket yang sudah selesai/ditutup tidak bisa ditutup lagi.');
-        }
-
         return DB::transaction(function () use ($ticket, $user, $komentar) {
+            $ticket = HelpdeskTicket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            if ($ticket->status === HelpdeskStatusEnum::DITUTUP) {
+                throw new \RuntimeException('Tiket sudah ditutup.');
+            }
+
             $sebelum = $ticket->status;
-            $ticket->update([
+            $attributes = [
                 'status' => HelpdeskStatusEnum::DITUTUP,
-            ]);
+            ];
+            if (Schema::hasColumn('helpdesk_tickets', 'ditutup_at')) {
+                $attributes['ditutup_at'] = now();
+            }
+            $ticket->update($attributes);
 
             HelpdeskProgress::create([
                 'helpdesk_ticket_id' => $ticket->id,

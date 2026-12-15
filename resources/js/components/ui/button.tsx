@@ -1,6 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { Link } from '@inertiajs/react';
 import { cva, type VariantProps } from "class-variance-authority"
+import type * as React from 'react';
 
 import { cn } from "@/lib/utils"
 
@@ -70,9 +71,7 @@ function ButtonLink({ className, variant, size, ...props }: ButtonLinkProps) {
 export { ButtonLink };
 
 export type ButtonAnchorProps = React.AnchorHTMLAttributes<HTMLAnchorElement> &
-  VariantProps<typeof buttonVariants> & {
-    target?: string;
-  };
+  VariantProps<typeof buttonVariants>;
 
 function ButtonAnchor({ className, variant, size, ...props }: ButtonAnchorProps) {
   return (

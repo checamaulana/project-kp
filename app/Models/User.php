@@ -113,7 +113,7 @@ class User extends Authenticatable
 
     public function canHandleHelpdesk(): bool
     {
-        return in_array($this->role, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU]);
+        return $this->isActive() && in_array($this->role, [RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU]);
     }
 
     public function scopeActive($query)

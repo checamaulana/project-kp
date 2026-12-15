@@ -25,7 +25,7 @@ class RekapController extends Controller
             'tahun' => ['nullable', 'integer', 'between:2000,2100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $tahun = (int) $request->input('tahun', session('active_year', now()->year));
+        $tahun = $request->filled('tahun') ? $request->integer('tahun') : (int) session('active_year', now()->year);
         $perPage = (int) $request->input('per_page', 50);
 
         $query = SuratMasuk::with(['unitPenerima', 'indeks'])
@@ -52,7 +52,7 @@ class RekapController extends Controller
             'tahun' => ['nullable', 'integer', 'between:2000,2100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $tahun = (int) $request->input('tahun', session('active_year', now()->year));
+        $tahun = $request->filled('tahun') ? $request->integer('tahun') : (int) session('active_year', now()->year);
         $perPage = (int) $request->input('per_page', 50);
 
         $query = SuratKeluar::with(['kodeSurat', 'indeks', 'unitPembuat', 'createdBy'])
@@ -73,8 +73,14 @@ class RekapController extends Controller
 
     public function exportSuratMasuk(Request $request): BinaryFileResponse
     {
+        $this->authorizeExport($request);
+
+        $request->validate([
+            'tahun' => ['nullable', 'integer', 'between:2000,2100'],
+        ]);
+
         $user = $request->user();
-        $tahun = $request->input('tahun', session('active_year', now()->year));
+        $tahun = $request->filled('tahun') ? $request->integer('tahun') : (int) session('active_year', now()->year);
 
         $query = SuratMasuk::with(['unitPenerima', 'indeks'])->where('tahun', $tahun);
         if (! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU)) {
@@ -82,17 +88,24 @@ class RekapController extends Controller
         }
 
         $data = $query->get();
+        $filename = 'rekap-surat-masuk-'.preg_replace('/[^0-9]/', '', (string) $tahun).'.xlsx';
 
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\SuratMasukExport($data),
-            "rekap-surat-masuk-{$tahun}.xlsx"
+            $filename
         );
     }
 
     public function exportSuratKeluar(Request $request): BinaryFileResponse
     {
+        $this->authorizeExport($request);
+
+        $request->validate([
+            'tahun' => ['nullable', 'integer', 'between:2000,2100'],
+        ]);
+
         $user = $request->user();
-        $tahun = $request->input('tahun', session('active_year', now()->year));
+        $tahun = $request->filled('tahun') ? $request->integer('tahun') : (int) session('active_year', now()->year);
 
         $query = SuratKeluar::with(['kodeSurat', 'indeks', 'unitPembuat'])->where('tahun', $tahun);
         if (! $user->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU)) {
@@ -100,10 +113,20 @@ class RekapController extends Controller
         }
 
         $data = $query->get();
+        $filename = 'rekap-surat-keluar-'.preg_replace('/[^0-9]/', '', (string) $tahun).'.xlsx';
 
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\SuratKeluarExport($data),
-            "rekap-surat-keluar-{$tahun}.xlsx"
+            $filename
+        );
+    }
+
+    private function authorizeExport(Request $request): void
+    {
+        abort_unless(
+            $request->user()->hasAnyRole(RoleEnum::SUPERADMIN, RoleEnum::ADMIN_TU, RoleEnum::KEPALA_UNIT),
+            403,
+            'Anda tidak memiliki akses untuk export rekap.'
         );
     }
 }

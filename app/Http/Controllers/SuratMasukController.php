@@ -26,10 +26,13 @@ class SuratMasukController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $activeYear = session('active_year', now()->year);
+        $activeYear = (int) session('active_year', now()->year);
 
         $request->validate([
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date'],
         ]);
         $perPage = (int) $request->input('per_page', 25);
 
@@ -43,10 +46,11 @@ class SuratMasukController extends Controller
         }
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nomor_surat', 'like', "%{$search}%")
-                    ->orWhere('pengirim', 'like', "%{$search}%")
-                    ->orWhere('perihal', 'like', "%{$search}%");
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('nomor_surat', 'like', "%{$escaped}%")
+                    ->orWhere('pengirim', 'like', "%{$escaped}%")
+                    ->orWhere('perihal', 'like', "%{$escaped}%");
             });
         }
 
@@ -59,6 +63,14 @@ class SuratMasukController extends Controller
 
         $suratMasuks = $query->paginate($perPage)->withQueryString();
 
+        $suratMasuks->through(fn (SuratMasuk $surat): array => [
+            ...$surat->toArray(),
+            'can' => [
+                'update' => $user->can('update', $surat),
+                'delete' => $user->can('delete', $surat),
+            ],
+        ]);
+
         return Inertia::render('SuratMasuk/Index', [
             'suratMasuks' => $suratMasuks,
             'filters' => $request->only(['search', 'tanggal_mulai', 'tanggal_selesai', 'per_page']),
@@ -69,6 +81,8 @@ class SuratMasukController extends Controller
 
     public function create(): Response
     {
+        $this->authorize('create', SuratMasuk::class);
+
         return Inertia::render('SuratMasuk/Create', [
             'indeksOptions' => Indeks::where('is_active', true)->get(['id', 'kode', 'nama']),
             'units' => Unit::active()->get(['id', 'nama', 'kode']),
@@ -77,6 +91,8 @@ class SuratMasukController extends Controller
 
     public function store(SuratMasukStoreRequest $request): RedirectResponse
     {
+        $this->authorize('create', SuratMasuk::class);
+
         $surat = $this->service->create(
             $request->validated(),
             $request->file('file'),
@@ -100,6 +116,8 @@ class SuratMasukController extends Controller
             'disposisis.kepadaUser',
             'disposisis.kepadaUnit',
         ]);
+
+        $suratMasuk->makeHidden(['file_path']);
 
         return Inertia::render('SuratMasuk/Show', [
             'surat' => $suratMasuk,
@@ -125,6 +143,8 @@ class SuratMasukController extends Controller
 
     public function update(SuratMasukUpdateRequest $request, SuratMasuk $suratMasuk): RedirectResponse
     {
+        $this->authorize('update', $suratMasuk);
+
         $this->service->update(
             $suratMasuk,
             $request->validated(),
@@ -168,7 +188,7 @@ class SuratMasukController extends Controller
     {
         $this->authorize('view', $suratMasuk);
 
-        if (! Storage::disk('local')->exists($suratMasuk->file_path)) {
+        if (empty($suratMasuk->file_path) || ! Storage::disk('local')->exists($suratMasuk->file_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 

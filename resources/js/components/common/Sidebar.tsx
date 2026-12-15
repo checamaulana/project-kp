@@ -60,14 +60,33 @@ interface SidebarProps {
 }
 
 export function Sidebar({ currentPath }: SidebarProps) {
-    const { auth } = usePage<{ auth: { user: User } }>().props;
-    const user = auth.user;
-    const path = currentPath ?? (typeof window !== 'undefined' ? window.location.pathname : '');
+    const { props, url } = usePage<{ auth?: { user?: User } }>();
+    const user = props.auth?.user;
+    const path = currentPath ?? url.split('?')[0].split('#')[0];
 
-    const isActive = (href: string) => {
+    if (!user) {
+        return <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-[#E2E8E0] bg-white" />;
+    }
+
+    const matchesPath = (href: string) => {
         if (href === dashboard.url()) return path === dashboard.url();
         return path === href || path.startsWith(href + '/');
     };
+
+    const visibleSections = navSections
+        .map((section) => ({
+            ...section,
+            items: section.items.filter((item) => !item.roles || item.roles.includes(user.role)),
+        }))
+        .filter((section) => section.items.length > 0);
+
+    const activeHref = visibleSections
+        .flatMap((section) => section.items)
+        .map((item) => item.href)
+        .filter(matchesPath)
+        .sort((a, b) => b.length - a.length)[0];
+
+    const isActive = (href: string) => href === activeHref;
 
     return (
         <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-[#E2E8E0] bg-white">
@@ -81,27 +100,23 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
             {/* Navigation */}
             <nav className="flex-1 overflow-y-auto px-3 py-3">
-                {navSections.map((section, idx) => {
-                    const visibleItems = section.items.filter((item) => !item.roles || item.roles.includes(user.role));
-                    if (visibleItems.length === 0) return null;
-                    return (
-                        <div key={idx} className="mb-1">
-                            {section.label && <div className="nav-section-label">{section.label}</div>}
-                            <div className="space-y-0.5">
-                                {visibleItems.map((item) => {
-                                    const Icon = item.icon;
-                                    const active = isActive(item.href);
-                                    return (
-                                        <Link key={item.href} href={item.href} className={cn('nav-link', active && 'nav-link-active')}>
-                                            <Icon className={cn('icon-nav', active ? 'text-[#166534]' : 'text-[#647067]')} />
-                                            <span className="flex-1 truncate">{item.label}</span>
-                                        </Link>
-                                    );
-                                })}
-                            </div>
+                {visibleSections.map((section, idx) => (
+                    <div key={idx} className="mb-1">
+                        {section.label && <div className="nav-section-label">{section.label}</div>}
+                        <div className="space-y-0.5">
+                            {section.items.map((item) => {
+                                const Icon = item.icon;
+                                const active = isActive(item.href);
+                                return (
+                                    <Link key={item.href} href={item.href} className={cn('nav-link', active && 'nav-link-active')}>
+                                        <Icon className={cn('icon-nav', active ? 'text-[#166534]' : 'text-[#647067]')} />
+                                        <span className="flex-1 truncate">{item.label}</span>
+                                    </Link>
+                                );
+                            })}
                         </div>
-                    );
-                })}
+                    </div>
+                ))}
             </nav>
         </aside>
     );
