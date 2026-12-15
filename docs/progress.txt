@@ -174,6 +174,32 @@ Replaced all `route('xxx')` calls with Wayfinder imports from `@/routes`:
 
 ### ✅ VERIFIKASI
 - [x] `vendor/bin/pint --dirty` — pass
+
+---
+
+## 2026-09-06 — Review Sweep Gap-Fill (request hardening, kode tiket, admin pagination, tests)
+
+### ✅ DONE — Backend
+- [x] `SuratKeluarStore/UpdateRequest`: authorize via policy/isActive; `prepareForValidation` paksa `unit_pembuat_id` ke unit sendiri untuk non SUPERADMIN/ADMIN_TU (anti cross-unit forgery); '' → null; exists scoped `is_active`; `mimetypes` ketat; `kode_turunan` divalidasi terhadap `Indeks->kode_turunan` (single source, bukan hardcoded KP/KM)
+- [x] `SuratMasukStore/UpdateRequest`: authorize `isActive`; '' → null; exists scoped `is_active`; `mimetypes` ketat
+- [x] `HelpdeskStoreRequest::authorize`: via `can('create')` (tolak pending/non-aktif)
+- [x] `HelpdeskService::create`: kode tiket `#YYYY-NNNN` (embed tahun) — tabrakan 1 Januari teratasi; counter scoped `LIKE '#tahun-%'`
+- [x] Test `disposisi` di-pin status AKTIF (factory random SELESAI + guard 422 = flaky; pelajaran: factory status random harus di-pin di test)
+
+### ✅ DONE — Frontend
+- [x] `Admin/Users/Index`: search box + `<Pagination links/total>` (backend sudah paginate+search)
+- [x] `Admin/AuditLogs/Index`: `<Pagination>` (halaman 2+ sebelumnya unreachable)
+- [x] `Notifications/Index`: `<Pagination>`
+- [x] `Dashboard.tsx`: hapus import `cn` tak terpakai (error terakhir `bun run lint`)
+
+### ✅ DONE — Tests (7 baru di BugfixRegressionTest)
+- [x] Non-owner update surat keluar → 403; DITOLAK resubmit clears reason; login non-aktif pesan generik; unit forcing; SELESAI→DITUTUP + tutup ganda ditolak; kode tiket prefix tahun; handler non-aktif cannot proses
+
+### ✅ VERIFIKASI
+- [x] `vendor/bin/pint --dirty` — pass
+- [x] `php artisan test --compact` — 23/23 pass
+- [x] `bun run lint` — 0 error
+- [x] `bun run build` — success (21.23s)
 - [x] `bun run lint` (eslint) — 0 error
 - [x] `bun run build` — success
 - [x] `php artisan test --compact` — 16/16 pass (6 auth + 10 BugfixRegressionTest baru)
@@ -240,3 +266,79 @@ Replaced all `route('xxx')` calls with Wayfinder imports from `@/routes`:
 - [x] `app.blade.php` tetap dipertahankan (file sempat hilang) dengan font asli instrument-sans
 - [x] Perbaikan bug TETAP dipertahankan: format tanggal (`formatTanggal` di 7 file — sudah ter-commit), snake_case relasi, semua bugfix backend, migrasi infra
 - [x] Verifikasi: build sukses, 16/16 test pass
+
+---
+
+## 2026-09-06 — Surat Keluar + Surat Masuk P0 Fixes
+
+### ✅ DONE — Backend
+- [x] `PdfGeneratorService::generateSuratKeluar`: load `approver` → `createdBy,approvedBy` (relasi `approver` tidak ada → PDF 500)
+- [x] `SuratKeluarController`: authorize create (create+store) & update; show() terima Request + kirim `canApprove`; index validasi search(string max100)/tanggal + escape LIKE `%_\` + pendingCount di-scope tahun+unit + activeYear cast int; submit izinkan DRAFT/DITOLAK; cetak pakai `Str::slug(nomor,'_')`; previewNomor tetap (exists rules)
+- [x] `SuratKeluarService`: sanitize file_name (basename + strip kontrol + max 100); simpan file baru DULU, hapus lama setelah save sukses; create retry 3x male QueryException 23000; submit guard DRAFT/DITOLAK + clear rejection_reason; approve/reject atomik `where(menunggu_acc)->update` + ValidationException bila affected 0; notifikasi via `DB::afterCommit` (+ scope active untuk admin)
+- [x] `SuratMasukController`: authorize create (create+store) & update; index validasi search/tanggal + escape LIKE + activeYear int; show `makeHidden(['file_path'])`; download guard `empty(file_path)`; restore tetap (findOrFail → authorize instance → service)
+- [x] `SuratMasukService`: create `?UploadedFile` nullable + sanitize file_name + retry 23000 3x; update simpan-baru-dulu/hapus-lama-sesudah; purge `forceDelete` dulu baru hapus file
+- [x] `NomorSuratGenerator::toRoman`: fallback `?? 'I'`
+- [x] `pdf/surat-keluar.blade.php`: tembusan `{!! !!}` → `{!! nl2br(e()) !!}` (XSS); `approvedBy->name ??` → `approvedBy?->name ??`
+- [x] `BugfixRegressionTest`: ekspektasi approve/reject RuntimeException → ValidationException (perilaku baru yang disengaja)
+
+### ✅ VERIFIKASI
+- [x] `vendor/bin/pint --dirty` — pass (file P0 bersih; pint merapikan 2 file Auth yang memang sudah dirty)
+- [x] `php artisan test --compact` — 16/16 pass (1 gagal flaky di run pertama pada test disposisi tak-terkait, lolos saat run ulang)
+
+---
+
+## 2026-09-06 — Helpdesk + Disposisi Fixes
+
+### ✅ DONE — Disposisi
+- [x] `DisposisiController::index`: mencakup disposisi unit-targeted (`kepada_unit_id = user->unit_id`), validasi `per_page` 1-100, `latest()` + `withQueryString()`
+- [x] `DisposisiController::show/store`: `authorize('view', $suratMasuk)` via `SuratMasukPolicy` (tidak ada DisposisiPolicy); `store` try/catch RuntimeException → `withErrors(['isi'])`
+- [x] `DisposisiService`: parent `latest('id')`; guard SELESAI → 422; aksi arsip paksa kepada_* null; notif hanya penerima aktif via `DB::afterCommit`
+- [x] `DisposisiStoreRequest`: `prepareForValidation` ('' → null); arsip → kepada_* `prohibited`; disposisi → tepat satu tujuan (required_without + closure anti-keduanya); after-validator tolak user tujuan non-aktif
+
+### ✅ DONE — Helpdesk
+- [x] `User::canHandleHelpdesk()`: tambah syarat `isActive()`
+- [x] `HelpdeskController`: `authorize('create')` di create/store (policy sudah ada); validasi `search` max100 + escape LIKE `%_`; show strip `lampiran[].path` (hanya name); proses/selesaikan/tutup try/catch → withErrors
+- [x] `HelpdeskService::create`: sanitasi nama file (basename, 100 char); file disimpan dulu, cleanup saat exception; notif afterCommit + chunk 100 + isActive
+- [x] `proses/selesaikan/tutup`: `lockForUpdate` + cek status di dalam transaksi; selesaikan set handler_id; tutup izinkan SELESAI→DITUTUP (hanya blokir DITUTUP), `ditutup_at` guarded `Schema::hasColumn`
+- [x] `HelpdeskTicketPolicy::tutup`: handler aktif boleh tutup tiket non-ditutup; pelapor boleh tutup tiket SELESAI miliknya
+- [x] `HelpdeskStoreRequest`: tambah rule `mimetypes` + komentar total size
+
+### ✅ VERIFIKASI
+- [x] `vendor/bin/pint --dirty` - pass
+
+---
+
+## 2026-12-16 — Role-Based UI Hiding (ikuti hak akses backend)
+
+### ✅ DONE — Backend
+- [x] `HandleInertiaRequests`: shared `auth.can` (`manage_users`, `create_surat_keluar`, `delete_surat`, `export_rekap`) dihitung dari policy/role — single source of truth untuk UI
+- [x] `SuratMasukController::index`: tiap baris dapat `can.update` / `can.delete` dari policy (dipakai untuk sembunyikan tombol Edit/Hapus)
+- [x] `SuratKeluarController::show`: kirim `canUpdate` (policy update) untuk gating Edit/Submit/Revisi
+- [x] `RekapController::exportSuratMasuk/exportSuratKeluar`: `authorizeExport()` — hanya superadmin/admin_tu/kepala_unit (sesuai RBAC; sebelumnya staf bisa export)
+
+### ✅ DONE — Frontend
+- [x] `types/index.ts`: `AuthCan` + `auth.can`
+- [x] `Dashboard`: quick link "Buat Surat" hanya muncul jika `can.create_surat_keluar`
+- [x] `SuratKeluar/Index`: tombol "Buat Surat" di-gate; `SuratKeluar/Show`: Edit/Submit/Revisi + card Aksi di-gate `canUpdate`/`canApprove`
+- [x] `SuratMasuk/Index`: tombol Edit/Hapus per baris di-gate `can.update`/`can.delete`
+- [x] `Rekap/SuratMasuk` + `Rekap/SuratKeluar`: tombol Export Excel hanya untuk `can.export_rekap`
+- [x] `Header`: menu Pengaturan pakai `auth.can.manage_users`
+
+### ✅ VERIFIKASI
+- [x] `bun run lint` — 0 error
+- [x] `bun run build` — success
+- [x] `vendor/bin/pint --dirty --format agent` — pass
+- [x] `php artisan test --compact` — 27/27 pass (4 test baru: shared can, per-row can surat masuk, canUpdate surat keluar, export staf 403)
+
+---
+
+## 2026-12-16 — Fix Sidebar Active State (Lapor Kendala vs IT Helpdesk)
+
+### ✅ DONE
+- [x] `Sidebar`: active state pakai **longest-prefix match** — dari semua menu yang cocok, hanya href paling spesifik yang aktif
+- [x] Klik `/helpdesk/create` (Lapor Kendala) tidak lagi ikut menyalakan menu `IT Helpdesk` (`/helpdesk`)
+- [x] Sub-halaman lain tetap benar: `/helpdesk/{id}` → IT Helpdesk aktif, `/surat-masuk/{id}` → Surat Masuk aktif, `/admin/users/{id}/edit` → Manajemen User aktif
+
+### ✅ VERIFIKASI
+- [x] `bun run lint` — 0 error
+- [x] `bun run build` — success

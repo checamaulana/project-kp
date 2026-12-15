@@ -13,7 +13,7 @@
 | Modul           | Fungsi                                                            |
 | --------------- | ----------------------------------------------------------------- |
 | Surat Masuk     | Catat, ubah, rincian, hapus, dan disposisikan surat yang diterima |
-| Surat Keluar    | Buat draft, ajukan approval Rektor, cetak PDF resmi               |
+| Surat Keluar    | Buat draft, ajukan approval, cetak PDF resmi               |
 | Disposisi       | Teruskan surat antar user/unit, arsipkan jika selesai             |
 | IT Helpdesk     | Lapor kendala IT (hardware/jaringan/aplikasi) dan pantau tiket    |
 | Rekap & Laporan | Rekap surat masuk/keluar + export Excel                           |
@@ -27,7 +27,7 @@
 | `staf`        | Catat surat masuk, terima/teruskan disposisi, lapor kendala IT, lihat rekap unitnya                  |
 | `admin_tu`    | Semua hal staf + kelola surat masuk/keluar penuh, hapus/restore, export rekap, kelola tiket helpdesk |
 | `kepala_unit` | Seperti admin TU untuk unitnya + approve surat unitnya                                               |
-| `superadmin`  | Akses penuh: approval akhir surat keluar (sebagai Rektor), kelola user/unit, audit log               |
+| `superadmin`  | Akses penuh: approval akhir surat keluar, kelola user/unit, audit log               |
 
 ### 1.2 Akun Demo (data seeder)
 

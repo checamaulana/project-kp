@@ -161,8 +161,8 @@ export default function HelpdeskIndex({ tickets, filters, counts }: Props) {
                                     <tr key={t.id} className="border-t">
                                         <td className="p-3 font-mono font-medium">{t.kode_tiket}</td>
                                         <td className="p-3">{t.unit?.nama ?? '-'}</td>
-                                        <td className="p-3 text-xs">{kategoriLabel[t.kategori]}</td>
-                                        <td className="p-3 text-xs capitalize">{t.jenis_permintaan.replace('_', ' ')}</td>
+                                        <td className="p-3 text-xs">{kategoriLabel[t.kategori] ?? t.kategori}</td>
+                                        <td className="p-3 text-xs capitalize">{t.jenis_permintaan.split('_').join(' ')}</td>
                                         <td className="p-3">
                                             {t.lampiran && t.lampiran.length > 0 ? (
                                                 <Paperclip className="h-4 w-4 text-blue-600" />

@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Plus, Eye, Printer } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '@/components/common/AppLayout';
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatTanggal } from '@/lib/format';
 import { dashboard } from '@/routes';
 import { cetak, create, index, show } from '@/routes/surat-keluar';
+import type { AuthCan } from '@/types';
 
 interface SuratKeluarItem {
     id: number;
@@ -47,6 +48,7 @@ const statusBadge: Record<string, { label: string; color: string }> = {
 };
 
 export default function SuratKeluarIndex({ suratKeluars, filters, pendingCount, activeYear }: Props) {
+    const { auth } = usePage<{ auth: { can: AuthCan } }>().props;
     const [search, setSearch] = useState(filters.search ?? '');
     const [tanggalMulai, setTanggalMulai] = useState(filters.tanggal_mulai ?? '');
     const [tanggalSelesai, setTanggalSelesai] = useState(filters.tanggal_selesai ?? '');
@@ -67,10 +69,12 @@ export default function SuratKeluarIndex({ suratKeluars, filters, pendingCount, 
                 description={`Tahun aktif: ${activeYear} • ${pendingCount} menunggu ACC`}
                 breadcrumb={[{ label: 'Beranda', href: dashboard.url() }, { label: 'Surat Keluar' }]}
                 actions={
-                    <ButtonLink href={create.url()}>
-                        <Plus className="icon-nav" />
-                        Buat Surat
-                    </ButtonLink>
+                    auth.can.create_surat_keluar ? (
+                        <ButtonLink href={create.url()}>
+                            <Plus className="icon-nav" />
+                            Buat Surat
+                        </ButtonLink>
+                    ) : undefined
                 }
             />
 

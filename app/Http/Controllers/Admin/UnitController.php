@@ -29,8 +29,10 @@ class UnitController extends Controller
             'kode' => ['required', 'string', 'max:10', 'unique:units,kode'],
             'nama' => ['required', 'string', 'max:100'],
             'keterangan' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['boolean'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
+
+        $data['is_active'] = $request->boolean('is_active');
 
         Unit::create($data);
 
@@ -50,8 +52,10 @@ class UnitController extends Controller
             'kode' => ['required', 'string', 'max:10', 'unique:units,kode,'.$unit->id],
             'nama' => ['required', 'string', 'max:100'],
             'keterangan' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['boolean'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
+
+        $data['is_active'] = $request->boolean('is_active');
 
         $unit->update($data);
 

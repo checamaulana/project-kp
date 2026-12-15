@@ -5,13 +5,12 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StatCard } from '@/components/common/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatTanggal } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as disposisiIndex } from '@/routes/disposisi';
 import { index as helpdeskIndex, create as helpdeskCreate } from '@/routes/helpdesk';
 import { create as suratKeluarCreate } from '@/routes/surat-keluar';
 import { index as suratMasukIndex } from '@/routes/surat-masuk';
-import type { User } from '@/types';
+import type { AuthCan, User } from '@/types';
 
 interface DashboardProps {
     stats: {
@@ -41,8 +40,16 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ stats, recentSuratMasuk, recentHelpdesk, activeYear }: DashboardProps) {
-    const { auth } = usePage<{ auth: { user: User } }>().props;
+    const { auth } = usePage<{ auth: { user: User; can: AuthCan } }>().props;
     const user = auth.user;
+    const can = auth.can;
+
+    const quickLinks = [
+        { label: 'Surat Masuk', href: suratMasukIndex.url(), icon: FileInput },
+        ...(can.create_surat_keluar ? [{ label: 'Buat Surat', href: suratKeluarCreate.url(), icon: FileOutput }] : []),
+        { label: 'Disposisi', href: disposisiIndex.url(), icon: Inbox },
+        { label: 'Lapor IT', href: helpdeskCreate.url(), icon: Wrench },
+    ];
 
     return (
         <AppLayout title="Dashboard" breadcrumb={[{ label: 'Beranda', href: dashboard.url() }, { label: 'Dashboard' }]}>
@@ -186,12 +193,7 @@ export default function Dashboard({ stats, recentSuratMasuk, recentHelpdesk, act
                     <CardTitle>Akses Cepat</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                    {[
-                        { label: 'Surat Masuk', href: suratMasukIndex.url(), icon: FileInput },
-                        { label: 'Buat Surat', href: suratKeluarCreate.url(), icon: FileOutput },
-                        { label: 'Disposisi', href: disposisiIndex.url(), icon: Inbox },
-                        { label: 'Lapor IT', href: helpdeskCreate.url(), icon: Wrench },
-                    ].map((q) => {
+                    {quickLinks.map((q) => {
                         const Icon = q.icon;
                         return (
                             <a

@@ -4,9 +4,10 @@ namespace App\Notifications;
 
 use App\Models\Disposisi;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class DisposisiBaruNotification extends Notification
+class DisposisiBaruNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

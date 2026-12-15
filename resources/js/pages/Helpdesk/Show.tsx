@@ -92,11 +92,11 @@ export default function HelpdeskShow({ ticket, canProcess, canFinish, canClose }
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                                    <span className="capitalize">{ticket.kategori.replace('_', ' ')}</span>
+                                    <span className="capitalize">{ticket.kategori.split('_').join(' ')}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-4 w-4 text-muted-foreground" />
-                                    <span className="capitalize">{ticket.jenis_permintaan.replace('_', ' ')}</span>
+                                    <span className="capitalize">{ticket.jenis_permintaan.split('_').join(' ')}</span>
                                 </div>
                             </div>
                             <div className="rounded-md border bg-muted/30 p-3">

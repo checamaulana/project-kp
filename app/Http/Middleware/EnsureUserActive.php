@@ -15,8 +15,10 @@ class EnsureUserActive
 
         if ($user && $user->status !== StatusUserEnum::ACTIVE) {
             auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-            abort(403, 'Akun Anda belum aktif atau telah dinonaktifkan.');
+            return redirect()->route('login')->with('error', 'Akun Anda belum aktif atau telah dinonaktifkan.');
         }
 
         return $next($request);

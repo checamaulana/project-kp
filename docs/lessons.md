@@ -102,6 +102,14 @@ Files that need Wayfinder imports when adding new routes:
 - Any component in `resources/js/components/**`
 - Common components (AppLayout, Header, Sidebar, YearToggle, NotificationBell)
 
+### ⚠️ 2026-09-06: Factory `status` Random Bikin Test Flaky
+
+`SuratMasukFactory` memakai `randomElement(StatusSuratMasukEnum::cases())` — test disposisi yang tidak pin status kadang dapat SELESAI dan ditolak guard 422 baru (gagal di suite, lolos solo). Aturan: **selalu pin `status` eksplisit** di test disposisi/transisi (`'status' => StatusSuratMasukEnum::AKTIF`).
+
+### ⚠️ 2026-09-06: `ButtonLink href` LSP Noise (Inertia v2, pre-existing)
+
+`edit({ user: u.id }).url` di `Admin/Users/Index.tsx` memunculkan `Type 'string' is not assignable to type 'undefined'` di LSP tapi **tidak merusak `vite build`**. Sama kelasnya dengan noise `setData` yang sudah dicatat. Jangan kejar; verifikasi via `bun run build`.
+
 ---
 
 ## 2026-08-28 — `Button asChild` Causes Base UI Error #31 (Blank Page)
@@ -177,4 +185,28 @@ The same pattern (`<Button asChild><Link>...</Link></Button>`) was used in 19+ f
 
 - Radix uses `asChild` to merge the consumer's element with the trigger's behavior
 - base-ui uses `render={<CustomElement />}` for the same purpose
-- For base-ui `Menu.Trigger`, the trigger itself is always a `<button>` — pass `className` to style it directly, do NOT nest another button inside
+- For base-ui `Menu.Trigger`, the trigger itself is always a `<button>` - pass `className` to style it directly, do NOT nest another button inside
+
+### 2026-12-16: UI Visibility Harus Ikut Backend, Bukan Tebak Role di Frontend
+
+Tombol/menu yang berujung 403 sekarang di-gate dari capability backend:
+
+- `auth.can.*` (shared via `HandleInertiaRequests`) untuk aksi global: `manage_users`, `create_surat_keluar`, `delete_surat`, `export_rekap`.
+- `can` per baris untuk aksi per-record (contoh `SuratMasuk/Index` → `can.update`/`can.delete`), dihitung dari policy di controller lalu dikirim sebagai prop.
+- `SuratKeluar/Show` menerima `canUpdate`; jangan tampilkan Edit/Submit hanya berdasarkan `status`.
+- Export rekap kini benar-benar dibatasi di backend (`RekapController::authorizeExport`), bukan hanya disembunyikan di UI.
+
+Aturan: saat menambah tombol aksi baru, cek policy/route middleware dulu; kalau backend menolak, UI harus menyembunyikan tombolnya (bukan disabled).
+
+### 2026-12-16: Active State Sidebar Harus Pilih Match Paling Spesifik
+
+`path.startsWith(href + '/')` membuat parent ikut aktif saat child dibuka: `/helpdesk/create` cocok dengan `/helpdesk` **dan** `/helpdesk/create`. Jangan tandai aktif per-item secara independen.
+
+Benar: kumpulkan semua href menu yang cocok, urutkan berdasarkan panjang, lalu hanya href terpanjang yang aktif.
+
+```tsx
+const activeHref = items.map((i) => i.href).filter(matchesPath).sort((a, b) => b.length - a.length)[0];
+const isActive = (href: string) => href === activeHref;
+```
+
+Efek: `/helpdesk/create` → hanya Lapor Kendala; `/helpdesk/123` → hanya IT Helpdesk.

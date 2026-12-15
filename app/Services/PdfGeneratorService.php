@@ -24,7 +24,7 @@ class PdfGeneratorService
 
     public function generateSuratKeluar(SuratKeluar $suratKeluar): \Barryvdh\DomPDF\PDF
     {
-        $suratKeluar->load(['kodeSurat', 'indeks', 'unitPembuat', 'approver']);
+        $suratKeluar->load(['kodeSurat', 'indeks', 'unitPembuat', 'createdBy', 'approvedBy']);
 
         $pdf = Pdf::loadView('pdf.surat-keluar', [
             'surat' => $suratKeluar,

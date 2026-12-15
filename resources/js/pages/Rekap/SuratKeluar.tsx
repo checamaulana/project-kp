@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet } from 'lucide-react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { formatTanggal } from '@/lib/format';
 import { suratKeluar } from '@/routes/rekap';
 import { exportMethod as exportSuratKeluar } from '@/routes/rekap/surat-keluar';
+import type { AuthCan } from '@/types';
 
 interface SuratKeluarRow {
     id: number;
@@ -39,6 +40,8 @@ const STATUS_LABELS: Record<SuratKeluarRow['status'], string> = {
 };
 
 export default function RekapSuratKeluar({ data, filters }: Props) {
+    const { auth } = usePage<{ auth: { can: AuthCan } }>().props;
+
     const handleFilter = (e: React.FormEvent) => {
         e.preventDefault();
         const fd = new FormData(e.target as HTMLFormElement);
@@ -51,10 +54,12 @@ export default function RekapSuratKeluar({ data, filters }: Props) {
                 title="Rekap Surat Keluar"
                 description={`Total: ${data.total} surat`}
                 actions={
-                    <ButtonAnchor href={`${exportSuratKeluar.url()}?tahun=${filters.tahun ?? ''}`}>
-                        <FileSpreadsheet className="icon-nav" />
-                        Export Excel
-                    </ButtonAnchor>
+                    auth.can.export_rekap ? (
+                        <ButtonAnchor href={`${exportSuratKeluar.url()}?tahun=${filters.tahun ?? ''}`}>
+                            <FileSpreadsheet className="icon-nav" />
+                            Export Excel
+                        </ButtonAnchor>
+                    ) : undefined
                 }
             />
 

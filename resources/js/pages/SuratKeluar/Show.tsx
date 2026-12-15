@@ -34,11 +34,15 @@ interface Props {
         approved_by: { name: string } | null;
     };
     canApprove: boolean;
+    canUpdate: boolean;
 }
 
-export default function SuratKeluarShow({ surat, canApprove }: Props) {
+export default function SuratKeluarShow({ surat, canApprove, canUpdate }: Props) {
     const [showReject, setShowReject] = useState(false);
     const { data, setData, post, processing } = useForm({ alasan_penolakan: '' });
+    const canEdit = canUpdate && (surat.status === 'draft' || surat.status === 'ditolak');
+    const canApproveNow = canApprove && surat.status === 'menunggu_acc';
+    const hasActions = canEdit || canApproveNow;
 
     const sb: Record<string, { label: string; color: string }> = {
         draft: { label: 'Draft', color: 'bg-gray-100 text-gray-800' },
@@ -64,8 +68,8 @@ export default function SuratKeluarShow({ surat, canApprove }: Props) {
                 }
             />
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="space-y-4 lg:col-span-2">
+            <div className={`grid grid-cols-1 gap-4 ${hasActions ? 'lg:grid-cols-3' : ''}`}>
+                <div className={`space-y-4 ${hasActions ? 'lg:col-span-2' : ''}`}>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Informasi</CardTitle>
@@ -134,65 +138,67 @@ export default function SuratKeluarShow({ surat, canApprove }: Props) {
                     </Card>
                 </div>
 
-                <div className="space-y-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Aksi</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-2">
-                            {surat.status === 'draft' && (
-                                <>
+                {hasActions && (
+                    <div className="space-y-4">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Aksi</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {canUpdate && surat.status === 'draft' && (
+                                    <>
+                                        <ButtonLink href={edit({ surat_keluar: surat.id }).url} variant="outline" className="w-full">
+                                            <Edit className="icon-nav" />
+                                            Edit
+                                        </ButtonLink>
+                                        <Button className="w-full" onClick={() => router.post(submit({ suratKeluar: surat.id }).url)}>
+                                            <Send className="icon-nav" />
+                                            Submit untuk ACC
+                                        </Button>
+                                    </>
+                                )}
+                                {canUpdate && surat.status === 'ditolak' && (
                                     <ButtonLink href={edit({ surat_keluar: surat.id }).url} variant="outline" className="w-full">
                                         <Edit className="icon-nav" />
-                                        Edit
+                                        Edit & Revisi
                                     </ButtonLink>
-                                    <Button className="w-full" onClick={() => router.post(submit({ suratKeluar: surat.id }).url)}>
-                                        <Send className="icon-nav" />
-                                        Submit untuk ACC
-                                    </Button>
-                                </>
-                            )}
-                            {surat.status === 'ditolak' && (
-                                <ButtonLink href={edit({ surat_keluar: surat.id }).url} variant="outline" className="w-full">
-                                    <Edit className="icon-nav" />
-                                    Edit & Revisi
-                                </ButtonLink>
-                            )}
-                            {canApprove && surat.status === 'menunggu_acc' && (
-                                <>
-                                    <Button className="w-full" onClick={() => router.post(approve({ suratKeluar: surat.id }).url)}>
-                                        <Check className="icon-nav" />
-                                        ACC / Setujui
-                                    </Button>
-                                    <Button variant="destructive" className="w-full" onClick={() => setShowReject(!showReject)}>
-                                        <X className="icon-nav" />
-                                        Tolak
-                                    </Button>
-                                    {showReject && (
-                                        <form
-                                            onSubmit={(e) => {
-                                                e.preventDefault();
-                                                post(reject({ suratKeluar: surat.id }).url);
-                                            }}
-                                            className="space-y-2"
-                                        >
-                                            <Textarea
-                                                value={data.alasan_penolakan}
-                                                onChange={(e) => setData('alasan_penolakan', e.target.value)}
-                                                placeholder="Alasan penolakan..."
-                                                rows={3}
-                                                required
-                                            />
-                                            <Button type="submit" variant="destructive" className="w-full" disabled={processing}>
-                                                Konfirmasi Tolak
-                                            </Button>
-                                        </form>
-                                    )}
-                                </>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
+                                )}
+                                {canApproveNow && (
+                                    <>
+                                        <Button className="w-full" onClick={() => router.post(approve({ suratKeluar: surat.id }).url)}>
+                                            <Check className="icon-nav" />
+                                            ACC / Setujui
+                                        </Button>
+                                        <Button variant="destructive" className="w-full" onClick={() => setShowReject(!showReject)}>
+                                            <X className="icon-nav" />
+                                            Tolak
+                                        </Button>
+                                        {showReject && (
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    post(reject({ suratKeluar: surat.id }).url);
+                                                }}
+                                                className="space-y-2"
+                                            >
+                                                <Textarea
+                                                    value={data.alasan_penolakan}
+                                                    onChange={(e) => setData('alasan_penolakan', e.target.value)}
+                                                    placeholder="Alasan penolakan..."
+                                                    rows={3}
+                                                    required
+                                                />
+                                                <Button type="submit" variant="destructive" className="w-full" disabled={processing}>
+                                                    Konfirmasi Tolak
+                                                </Button>
+                                            </form>
+                                        )}
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
             </div>
         </AppLayout>
     );

@@ -2,18 +2,12 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\RoleEnum;
-use App\Enums\StatusUserEnum;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\Unit;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-
-use App\Http\Controllers\Controller;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -26,7 +20,9 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
         $request->session()->regenerate();
-        $request->session()->put('active_year', now()->year);
+        if (! $request->session()->has('active_year')) {
+            $request->session()->put('active_year', now()->year);
+        }
 
         return redirect()->intended(route('dashboard'));
     }

@@ -46,8 +46,10 @@ class LoginRequest extends FormRequest
         }
 
         if ($user->status !== StatusUserEnum::ACTIVE) {
+            RateLimiter::hit($this->throttleKey());
+
             throw ValidationException::withMessages([
-                'username' => 'Akun Anda belum aktif. Hubungi admin.',
+                'username' => 'Username atau password salah.',
             ]);
         }
 

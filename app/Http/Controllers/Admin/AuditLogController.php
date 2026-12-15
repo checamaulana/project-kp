@@ -12,6 +12,13 @@ class AuditLogController extends Controller
 {
     public function index(Request $request): Response
     {
+        $request->validate([
+            'user_id' => ['nullable', 'integer'],
+            'model_type' => ['nullable', 'string', 'max:255'],
+            'action' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $query = AuditLog::with('user')->latest('created_at');
 
         if ($userId = $request->input('user_id')) {

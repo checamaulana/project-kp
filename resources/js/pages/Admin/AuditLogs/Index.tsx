@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Pagination, type PaginationLink } from '@/components/common/Pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { index } from '@/routes/admin/audit-logs';
@@ -17,7 +18,7 @@ interface Log {
 }
 
 interface Props {
-    logs: { data: Log[]; total: number };
+    logs: { data: Log[]; current_page: number; last_page: number; total: number; links: PaginationLink[] };
     filters: { user_id?: string; model_type?: string; action?: string };
 }
 
@@ -95,6 +96,7 @@ export default function AdminAuditLogs({ logs, filters }: Props) {
                     </table>
                 </div>
             </div>
+            <Pagination links={logs.links} total={logs.total} itemLabel="log" />
         </AppLayout>
     );
 }

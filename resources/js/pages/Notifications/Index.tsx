@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Bell, CheckCheck, Check } from 'lucide-react';
 import AppLayout from '@/components/common/AppLayout';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Pagination, type PaginationLink } from '@/components/common/Pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { read, readAll } from '@/routes/notifications';
@@ -27,6 +28,7 @@ interface Props {
         current_page: number;
         last_page: number;
         total: number;
+        links: PaginationLink[];
     };
 }
 
@@ -100,6 +102,7 @@ export default function NotificationsIndex({ notifications }: Props) {
                     })}
                 </div>
             )}
+            <Pagination links={notifications.links} total={notifications.total} itemLabel="notifikasi" />
         </AppLayout>
     );
 }

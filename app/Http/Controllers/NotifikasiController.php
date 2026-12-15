@@ -13,7 +13,7 @@ class NotifikasiController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $notifications = $user->notifications()->paginate(25);
+        $notifications = $user->notifications()->latest()->paginate(25);
 
         return Inertia::render('Notifications/Index', [
             'notifications' => $notifications,
@@ -30,7 +30,7 @@ class NotifikasiController extends Controller
 
     public function markAllAsRead(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return back()->with('success', 'Semua notifikasi ditandai telah dibaca.');
     }

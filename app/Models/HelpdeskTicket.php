@@ -31,6 +31,7 @@ class HelpdeskTicket extends Model
         'tindak_lanjut',
         'diproses_at',
         'selesai_at',
+        'ditutup_at',
     ];
 
     protected function casts(): array
@@ -42,6 +43,7 @@ class HelpdeskTicket extends Model
             'lampiran' => 'array',
             'diproses_at' => 'datetime',
             'selesai_at' => 'datetime',
+            'ditutup_at' => 'datetime',
         ];
     }
 

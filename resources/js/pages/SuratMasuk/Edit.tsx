@@ -28,8 +28,8 @@ interface Props {
 export default function SuratMasukEdit({ surat, indeksOptions, units }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         _method: 'put' as const,
-        tanggal_terima: surat.tanggal_terima,
-        tanggal_surat: surat.tanggal_surat,
+        tanggal_terima: (surat.tanggal_terima ?? '').slice(0, 10),
+        tanggal_surat: (surat.tanggal_surat ?? '').slice(0, 10),
         nomor_surat: surat.nomor_surat,
         pengirim: surat.pengirim,
         perihal: surat.perihal,
@@ -63,6 +63,7 @@ export default function SuratMasukEdit({ surat, indeksOptions, units }: Props) {
                             onChange={(e) => setData('tanggal_terima', e.target.value)}
                             required
                         />
+                        {errors.tanggal_terima && <p className="text-sm text-destructive">{errors.tanggal_terima}</p>}
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="tanggal_surat">Tanggal Surat *</Label>
@@ -80,14 +81,17 @@ export default function SuratMasukEdit({ surat, indeksOptions, units }: Props) {
                 <div className="space-y-2">
                     <Label>Nomor Surat *</Label>
                     <Input value={data.nomor_surat} onChange={(e) => setData('nomor_surat', e.target.value)} required />
+                    {errors.nomor_surat && <p className="text-sm text-destructive">{errors.nomor_surat}</p>}
                 </div>
                 <div className="space-y-2">
                     <Label>Pengirim *</Label>
                     <Input value={data.pengirim} onChange={(e) => setData('pengirim', e.target.value)} required />
+                    {errors.pengirim && <p className="text-sm text-destructive">{errors.pengirim}</p>}
                 </div>
                 <div className="space-y-2">
                     <Label>Perihal *</Label>
                     <Input value={data.perihal} onChange={(e) => setData('perihal', e.target.value)} required />
+                    {errors.perihal && <p className="text-sm text-destructive">{errors.perihal}</p>}
                 </div>
                 <div className="space-y-2">
                     <Label>Keterangan</Label>

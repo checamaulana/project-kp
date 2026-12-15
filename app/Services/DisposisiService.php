@@ -15,15 +15,21 @@ class DisposisiService
 {
     public function create(SuratMasuk $surat, User $dari, array $data): Disposisi
     {
+        if ($surat->status === StatusSuratMasukEnum::SELESAI) {
+            abort(422, 'Surat sudah selesai.');
+        }
+
         return DB::transaction(function () use ($surat, $dari, $data) {
-            $parent = $surat->disposisis()->latest('created_at')->first();
+            $parent = $surat->disposisis()->latest('id')->first();
+
+            $isArsip = $data['aksi'] === AksiDisposisiEnum::DI_ARSIPKAN->value;
 
             $disposisi = Disposisi::create([
                 'surat_masuk_id' => $surat->id,
                 'parent_id' => $parent?->id,
                 'dari_user_id' => $dari->id,
-                'kepada_user_id' => $data['kepada_user_id'] ?? null,
-                'kepada_unit_id' => $data['kepada_unit_id'] ?? null,
+                'kepada_user_id' => $isArsip ? null : ($data['kepada_user_id'] ?? null),
+                'kepada_unit_id' => $isArsip ? null : ($data['kepada_unit_id'] ?? null),
                 'isi' => $data['isi'],
                 'aksi' => $data['aksi'],
                 'status' => StatusDisposisiEnum::PENDING,
@@ -41,8 +47,8 @@ class DisposisiService
 
             if ($disposisi->kepada_user_id) {
                 $penerima = User::find($disposisi->kepada_user_id);
-                if ($penerima) {
-                    $penerima->notify(new DisposisiBaruNotification($disposisi));
+                if ($penerima && $penerima->isActive()) {
+                    DB::afterCommit(fn () => $penerima->notify(new DisposisiBaruNotification($disposisi)));
                 }
             }
 
