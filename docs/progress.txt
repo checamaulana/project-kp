@@ -360,3 +360,20 @@ Replaced all `route('xxx')` calls with Wayfinder imports from `@/routes`:
 - [x] `bun run lint` — 0 error
 - [x] `bun run build` — success
 - [x] `php artisan test --compact` — 27/27 pass (98 assertions)
+
+---
+
+## 2026-12-16 — Fitur Rekap Disposisi
+
+### ✅ DONE
+- [x] Halaman `Rekap/Disposisi`: filter tahun & status, pagination, export Excel
+- [x] `RekapController::disposisi/exportDisposisi`: data dibatasi sesuai keterlibatan user (superadmin/admin_tu lihat semua; role lain hanya disposisi yang dikirim/diterima user atau unitnya)
+- [x] `DisposisiExport`: kolom tanggal, surat, dari, kepada, isi, aksi, status, selesai
+- [x] Route `rekap.disposisi` + `rekap.disposisi.export`; card "Rekap Disposisi" di halaman Rekap kini bisa diklik
+- [x] 3 test baru: scoping data, filter status, export staf 403
+
+### ✅ VERIFIKASI
+- [x] `bun run lint` — 0 error
+- [x] `bun run build` — success
+- [x] `vendor/bin/pint` — pass
+- [x] `php artisan test --compact` — 30/30 pass (134 assertions)
