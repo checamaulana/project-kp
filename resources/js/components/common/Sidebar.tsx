@@ -57,15 +57,17 @@ const navSections: NavSection[] = [
 
 interface SidebarProps {
     currentPath?: string;
+    className?: string;
+    onNavigate?: () => void;
 }
 
-export function Sidebar({ currentPath }: SidebarProps) {
+export function Sidebar({ currentPath, className, onNavigate }: SidebarProps) {
     const { props, url } = usePage<{ auth?: { user?: User } }>();
     const user = props.auth?.user;
     const path = currentPath ?? url.split('?')[0].split('#')[0];
 
     if (!user) {
-        return <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-[#E2E8E0] bg-white" />;
+        return <aside className={cn('flex h-screen w-64 shrink-0 flex-col border-r border-[#E2E8E0] bg-white', className)} />;
     }
 
     const matchesPath = (href: string) => {
@@ -89,9 +91,9 @@ export function Sidebar({ currentPath }: SidebarProps) {
     const isActive = (href: string) => href === activeHref;
 
     return (
-        <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-[#E2E8E0] bg-white">
+        <aside className={cn('flex h-screen w-64 shrink-0 flex-col border-r border-[#E2E8E0] bg-white', className)}>
             {/* Hospital Logo */}
-            <div className="flex items-center gap-3 border-b border-[#E2E8E0] px-5 py-4">
+            <div className="flex items-center gap-3 border-b border-[#E2E8E0] px-5 py-4 pr-12">
                 <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-[#17201A]">RSGM Unimus</div>
                     <div className="truncate text-xs text-muted-foreground">Sistem Manajemen Surat</div>
@@ -108,7 +110,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
                                 const Icon = item.icon;
                                 const active = isActive(item.href);
                                 return (
-                                    <Link key={item.href} href={item.href} className={cn('nav-link', active && 'nav-link-active')}>
+                                    <Link key={item.href} href={item.href} onClick={onNavigate} className={cn('nav-link', active && 'nav-link-active')}>
                                         <Icon className={cn('icon-nav', active ? 'text-[#166534]' : 'text-[#647067]')} />
                                         <span className="flex-1 truncate">{item.label}</span>
                                     </Link>

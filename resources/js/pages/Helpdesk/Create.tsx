@@ -50,7 +50,7 @@ export default function HelpdeskCreate({ units, defaultName, defaultUnitId }: Pr
                 }
             />
 
-            <form onSubmit={submit} className="max-w-2xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-2xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 <div className="space-y-2">
                     <Label>Nama Pelapor *</Label>
                     <Input value={data.nama_pelapor} onChange={(e) => setData('nama_pelapor', e.target.value)} required />

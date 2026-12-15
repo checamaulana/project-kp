@@ -210,3 +210,14 @@ const isActive = (href: string) => href === activeHref;
 ```
 
 Efek: `/helpdesk/create` → hanya Lapor Kendala; `/helpdesk/123` → hanya IT Helpdesk.
+
+### 2026-12-16: Layout Shell Wajib Responsif Sejak Awal
+
+Sidebar `w-64` yang selalu tampil membuat konten terjepit di mobile. Pola yang dipakai:
+
+- Desktop: `<Sidebar className="hidden lg:flex" />`
+- Mobile: drawer `Sheet` (`side="left"`) dengan tombol hamburger `lg:hidden`
+- Tutup drawer saat `url` berubah agar tidak tertinggal terbuka setelah navigasi
+- `SheetContent` butuh `SheetTitle` (boleh `sr-only`) untuk accessible name
+
+Jangan hanya mengecilkan padding; shell (sidebar/header) adalah sumber overflow utama.

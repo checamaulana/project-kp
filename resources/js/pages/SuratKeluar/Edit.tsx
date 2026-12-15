@@ -73,7 +73,7 @@ export default function SuratKeluarEdit({ surat, kodeSuratOptions, indeksOptions
                 breadcrumb={[{ label: 'Surat Keluar', href: show({ surat_keluar: surat.id }).url }, { label: 'Edit' }]}
             />
 
-            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div className="space-y-2">
                         <Label>Kode Surat</Label>

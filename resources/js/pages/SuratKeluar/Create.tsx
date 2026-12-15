@@ -117,7 +117,7 @@ export default function SuratKeluarCreate({ kodeSuratOptions, indeksOptions, uni
                 breadcrumb={[{ label: 'Surat Keluar', href: index.url() }, { label: 'Buat' }]}
             />
 
-            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 {nomorPreview && (
                     <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm">
                         <div className="flex items-center gap-2 font-medium text-blue-900">

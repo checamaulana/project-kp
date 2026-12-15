@@ -57,7 +57,7 @@ export default function Register({ units }: RegisterProps) {
                             <Input id="email" type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} />
                             {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label htmlFor="password">Password</Label>
                                 <Input id="password" type="password" value={data.password} onChange={(e) => setData('password', e.target.value)} />

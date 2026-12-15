@@ -44,7 +44,7 @@ export default function AdminAuditLogs({ logs, filters }: Props) {
         <AppLayout>
             <PageHeader title="Audit Logs" description="Riwayat perubahan data sistem" />
 
-            <form onSubmit={handleSearch} className="mb-4 flex gap-2">
+            <form onSubmit={handleSearch} className="mb-4 flex flex-wrap items-center gap-2">
                 <Input type="number" placeholder="ID User" value={userId} onChange={(e) => setUserId(e.target.value)} className="max-w-[150px]" />
                 <Input
                     type="text"
