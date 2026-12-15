@@ -43,7 +43,7 @@ export default function AdminUnitsEdit({ unit }: Props) {
                 }
             />
 
-            <form onSubmit={submit} className="max-w-xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 <div className="space-y-2">
                     <Label>Kode *</Label>
                     <Input value={data.kode} onChange={(e) => setData('kode', e.target.value.toUpperCase())} maxLength={10} required />

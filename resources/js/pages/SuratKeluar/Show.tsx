@@ -76,7 +76,7 @@ export default function SuratKeluarShow({ surat, canApprove, canUpdate }: Props)
                             <span className={`rounded px-3 py-1 text-xs font-medium ${badge.color}`}>{badge.label}</span>
                         </CardHeader>
                         <CardContent className="space-y-2 text-sm">
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <div>
                                     <span className="text-muted-foreground">Tanggal:</span> {formatTanggal(surat.tanggal_surat)}
                                 </div>

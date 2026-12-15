@@ -342,3 +342,21 @@ Replaced all `route('xxx')` calls with Wayfinder imports from `@/routes`:
 ### ✅ VERIFIKASI
 - [x] `bun run lint` — 0 error
 - [x] `bun run build` — success
+
+---
+
+## 2026-12-16 — Responsive UI (Mobile Drawer + Layout)
+
+### ✅ DONE
+- [x] `AppLayout`: sidebar desktop tetap; di bawah `lg` berubah jadi drawer (`Sheet`) dengan overlay dan tombol hamburger di header
+- [x] Drawer auto-close saat navigasi (`url` berubah) dan saat link menu diklik
+- [x] `Header`: padding responsif, tombol menu mobile, breadcrumb diringkas jadi label terakhir di mobile, chevron user disembunyikan di layar kecil
+- [x] `PageHeader`: judul lebih kecil di mobile dan actions bisa wrap
+- [x] `Pagination`: tombol halaman wrap di layar sempit
+- [x] Grid detail/form stack 1 kolom di mobile: `SuratMasuk/Show`, `SuratKeluar/Show`, `Helpdesk/Show`, `Register`, `Admin/Users/Create`
+- [x] Form padding `p-4 sm:p-6`; filter form wrap (`Rekap`, `AuditLogs`, `Admin/Users`); kartu Disposisi stack di mobile
+
+### ✅ VERIFIKASI
+- [x] `bun run lint` — 0 error
+- [x] `bun run build` — success
+- [x] `php artisan test --compact` — 27/27 pass (98 assertions)

@@ -51,11 +51,11 @@ export default function DisposisiIndex({ disposisis }: Props) {
                 <div className="space-y-3">
                     {disposisis.data.map((d) => (
                         <Card key={d.id}>
-                            <CardContent className="flex items-center justify-between p-4">
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2">
-                                        <Inbox className="h-4 w-4 text-blue-600" />
-                                        <span className="font-medium">{d.surat_masuk?.perihal ?? '-'}</span>
+                            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Inbox className="h-4 w-4 shrink-0 text-blue-600" />
+                                        <span className="font-medium break-words">{d.surat_masuk?.perihal ?? '-'}</span>
                                         <span className="text-xs text-muted-foreground">({d.surat_masuk?.nomor_surat})</span>
                                     </div>
                                     <div className="mt-1 text-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export default function DisposisiIndex({ disposisis }: Props) {
                                         {new Date(d.created_at).toLocaleString('id-ID')}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex shrink-0 items-center gap-2">
                                     <span
                                         className={`rounded px-2 py-1 text-xs font-medium ${d.status === 'selesai' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}
                                     >

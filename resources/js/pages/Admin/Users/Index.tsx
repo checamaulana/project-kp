@@ -77,7 +77,7 @@ export default function AdminUsersIndex({ users, filters, pendingCount }: Props)
                 }
             />
 
-            <form onSubmit={handleSearch} className="mb-4 flex gap-2">
+            <form onSubmit={handleSearch} className="mb-4 flex flex-wrap items-center gap-2">
                 <div className="relative max-w-xs flex-1">
                     <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input

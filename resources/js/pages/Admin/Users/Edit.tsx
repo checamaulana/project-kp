@@ -49,7 +49,7 @@ export default function AdminUsersEdit({ user, units, roles }: Props) {
                 }
             />
 
-            <form onSubmit={submit} className="max-w-2xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-2xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 <div className="space-y-2">
                     <Label>Nama *</Label>
                     <Input value={data.name} onChange={(e) => setData('name', e.target.value)} required />

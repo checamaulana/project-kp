@@ -40,7 +40,7 @@ export default function AdminUsersCreate({ units, roles }: Props) {
                 }
             />
 
-            <form onSubmit={submit} className="max-w-2xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-2xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 <div className="space-y-2">
                     <Label>Nama *</Label>
                     <Input value={data.name} onChange={(e) => setData('name', e.target.value)} required />
@@ -56,7 +56,7 @@ export default function AdminUsersCreate({ units, roles }: Props) {
                     <Input type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} required />
                     {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                         <Label>Password *</Label>
                         <Input type="password" value={data.password} onChange={(e) => setData('password', e.target.value)} required />

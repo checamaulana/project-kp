@@ -52,7 +52,7 @@ export default function SuratMasukEdit({ surat, indeksOptions, units }: Props) {
                 breadcrumb={[{ label: 'Surat Masuk', href: show({ surat_masuk: surat.id }).url }, { label: 'Edit' }]}
             />
 
-            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border bg-card p-6">
+            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border bg-card p-4 sm:p-6">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                         <Label htmlFor="tanggal_terima">Tanggal Terima *</Label>

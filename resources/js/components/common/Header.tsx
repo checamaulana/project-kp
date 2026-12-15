@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Calendar, ChevronDown, User as UserIcon, LogOut, Settings } from 'lucide-react';
+import { Calendar, ChevronDown, LogOut, Menu, Settings, User as UserIcon } from 'lucide-react';
 import { NotificationBell } from '@/components/common/NotificationBell';
+import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -19,9 +20,10 @@ import type { AuthCan, User } from '@/types';
 interface HeaderProps {
     title?: string;
     breadcrumb?: { label: string; href?: string }[];
+    onMenuClick?: () => void;
 }
 
-export function Header({ title, breadcrumb }: HeaderProps) {
+export function Header({ title, breadcrumb, onMenuClick }: HeaderProps) {
     const { auth, unread_notifications_count } = usePage<{
         auth?: { user?: User; can?: AuthCan };
         unread_notifications_count?: number;
@@ -37,29 +39,46 @@ export function Header({ title, breadcrumb }: HeaderProps) {
     })} • ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':')}`;
 
     if (!user) {
-        return <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E2E8E0] bg-white px-6" />;
+        return <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E2E8E0] bg-white px-4 sm:px-6" />;
     }
 
     return (
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E2E8E0] bg-white px-6">
-            {/* Left: title + breadcrumb */}
-            <div className="flex min-w-0 flex-1 items-center gap-4">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-[#E2E8E0] bg-white px-4 sm:gap-4 sm:px-6">
+            {/* Left: menu + title + breadcrumb */}
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+                {onMenuClick && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0 lg:hidden"
+                        onClick={onMenuClick}
+                        aria-label="Buka menu navigasi"
+                    >
+                        <Menu className="icon-nav" />
+                    </Button>
+                )}
                 <div className="min-w-0">
                     {breadcrumb && breadcrumb.length > 0 ? (
-                        <nav className="text-meta flex items-center gap-1.5">
-                            {breadcrumb.map((b, i) => (
-                                <span key={i} className="flex items-center gap-1.5">
-                                    {i > 0 && <span className="text-muted-foreground/60">/</span>}
-                                    {b.href ? (
-                                        <Link href={b.href} className="text-muted-foreground hover:text-foreground">
-                                            {b.label}
-                                        </Link>
-                                    ) : (
-                                        <span className="font-medium text-foreground">{b.label}</span>
-                                    )}
-                                </span>
-                            ))}
-                        </nav>
+                        <>
+                            <div className="truncate text-sm font-semibold text-foreground sm:hidden">
+                                {breadcrumb[breadcrumb.length - 1].label}
+                            </div>
+                            <nav className="text-meta hidden items-center gap-1.5 sm:flex">
+                                {breadcrumb.map((b, i) => (
+                                    <span key={i} className="flex items-center gap-1.5">
+                                        {i > 0 && <span className="text-muted-foreground/60">/</span>}
+                                        {b.href ? (
+                                            <Link href={b.href} className="text-muted-foreground hover:text-foreground">
+                                                {b.label}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-medium text-foreground">{b.label}</span>
+                                        )}
+                                    </span>
+                                ))}
+                            </nav>
+                        </>
                     ) : title ? (
                         <h1 className="text-section-title truncate">{title}</h1>
                     ) : null}
@@ -92,7 +111,7 @@ export function Header({ title, breadcrumb }: HeaderProps) {
                             <div className="text-xs leading-tight font-semibold text-foreground">{user.name}</div>
                             <div className="text-[10px] leading-tight text-muted-foreground capitalize">{user.role.split('_').join(' ')}</div>
                         </div>
-                        <ChevronDown className="icon-sm text-muted-foreground" />
+                        <ChevronDown className="icon-sm hidden text-muted-foreground sm:block" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56 rounded-lg border border-border bg-white p-1 shadow-lg">
                         <DropdownMenuGroup>

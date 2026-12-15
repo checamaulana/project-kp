@@ -32,11 +32,11 @@ export function Pagination({ links, total, itemLabel = 'data' }: PaginationProps
     }
 
     return (
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
                 Total: {total} {itemLabel}
             </p>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
                 {links.map((link, i) =>
                     link.url ? (
                         <ButtonLink key={i} href={link.url} size="sm" variant={link.active ? 'default' : 'outline'}>

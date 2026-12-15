@@ -63,7 +63,7 @@ export default function RekapSuratKeluar({ data, filters }: Props) {
                 }
             />
 
-            <form onSubmit={handleFilter} className="mb-4 flex gap-2">
+            <form onSubmit={handleFilter} className="mb-4 flex flex-wrap items-center gap-2">
                 <Input type="number" name="tahun" placeholder="Tahun" defaultValue={filters.tahun} className="max-w-[150px]" />
                 <Button type="submit" variant="secondary">
                     Filter

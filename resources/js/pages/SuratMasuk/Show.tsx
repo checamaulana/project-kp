@@ -101,7 +101,7 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                             <CardTitle>Informasi Surat</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-2 text-sm">
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <div>
                                     <span className="text-muted-foreground">Tanggal Terima:</span> {formatTanggal(surat.tanggal_terima)}
                                 </div>
@@ -161,7 +161,7 @@ export default function SuratMasukShow({ surat, users, units }: Props) {
                                         </Select>
                                     </div>
                                     {data.aksi === 'di_disposisi' && (
-                                        <div className="grid grid-cols-2 gap-2">
+                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             <div className="space-y-2">
                                                 <Label>Kepada User</Label>
                                                 <Select value={data.kepada_user_id} onValueChange={(v) => setData('kepada_user_id', v)}>

@@ -11,10 +11,10 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, breadcrumb, actions, className }: PageHeaderProps) {
     return (
-        <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-4", className)}>
+        <div className={cn("mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4", className)}>
             <div className="min-w-0">
                 {breadcrumb && breadcrumb.length > 0 && (
-                    <nav className="mb-2 flex items-center gap-1.5 text-meta">
+                    <nav className="mb-2 flex flex-wrap items-center gap-1.5 text-meta">
                         {breadcrumb.map((b, i) => (
                             <span key={i} className="flex items-center gap-1.5">
                                 {i > 0 && <span className="text-muted-foreground/50">/</span>}
@@ -29,12 +29,12 @@ export function PageHeader({ title, description, breadcrumb, actions, className 
                         ))}
                     </nav>
                 )}
-                <h1 className="text-page-title-lg">{title}</h1>
+                <h1 className="text-page-title-lg max-sm:text-2xl">{title}</h1>
                 {description && (
                     <p className="mt-1 text-body-secondary">{description}</p>
                 )}
             </div>
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
     );
 }
